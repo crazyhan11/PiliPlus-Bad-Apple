@@ -248,18 +248,36 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       child: Padding(
         padding: const .fromLTRB(12, 2.5, 6, 2.5),
         child: Row(
-          mainAxisAlignment: .spaceBetween,
           children: [
-            Obx(
-              () {
-                final count = _controller.count.value;
-                return count != -1
-                    ? Text(
-                        '相关回复共${NumUtils.numFormat(count)}条',
-                        style: const TextStyle(fontSize: 13),
-                      )
-                    : const SizedBox.shrink();
+            Expanded(
+              child: Obx(
+                () {
+                  final count = _controller.count.value;
+                  return count != -1
+                      ? Text(
+                          '相关回复共${NumUtils.numFormat(count)}条',
+                          style: const TextStyle(fontSize: 13),
+                        )
+                      : const SizedBox.shrink();
+                },
+              ),
+            ),
+            IconButton(
+              visualDensity: .compact,
+              onPressed: () {
+                if (_controller.replyTree.value != null) {
+                  _controller.showReplyTree.toggle();
+                  return;
+                }
+                if (!_controller.isEnd) {
+                  SmartDialog.showToast('请先加载全部回复');
+                  return;
+                }
+                _controller.buildTree();
               },
+              icon: const Icon(Icons.view_comfortable_outlined, size: 20),
+              color: colorScheme.outline,
+              tooltip: '线程化展示',
             ),
             TextButton.icon(
               style: Style.buttonStyle,
@@ -289,6 +307,10 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         itemBuilder: (_, _) => const VideoReplySkeleton(),
         itemCount: 8,
       ),
+      Success(:final response!)
+          when _controller.showReplyTree.value &&
+              _controller.replyTree.value != null =>
+        _buildTree(colorScheme, response),
       Success(:final response!) => SuperSliverList.builder(
         listController: _controller.listController,
         itemBuilder: (context, index) {
@@ -357,6 +379,74 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         }
       },
       onCheckReply: (item) => _controller.onCheckReply(item, isManual: true),
+    );
+  }
+
+  Widget _buildTree(ColorScheme colorScheme, List<ReplyInfo> data) {
+    final tree = _controller.replyTree.value!;
+    return SuperSliverList.builder(
+      listController: _controller.listController,
+      itemCount: tree.length + 1,
+      itemBuilder: (context, index) {
+        if (index == tree.length) {
+          return Container(
+            height: 125,
+            alignment: Alignment.center,
+            child: Text(
+              '没有更多了',
+              style: TextStyle(fontSize: 12, color: colorScheme.outline),
+            ),
+          );
+        }
+        final node = tree[index];
+        final dataIndex = data.indexWhere((e) => identical(e, node.reply));
+        final Widget item;
+        if (node.reason != null) {
+          item = Container(
+            padding: const EdgeInsets.fromLTRB(12, 14, 8, 5),
+            child: Text(
+              '该评论${node.reason!.desc}，其下回复仍保留',
+              style: TextStyle(fontSize: 13, color: colorScheme.outline),
+            ),
+          );
+        } else {
+          item = _replyItem(context, node.reply, dataIndex);
+        }
+        Widget child = Padding(
+          padding: EdgeInsets.only(left: node.depth * 16.0),
+          child: Column(
+            crossAxisAlignment: .stretch,
+            children: [
+              item,
+              if (!node.isLeaf)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: (node.depth + 1) * 16.0),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        _controller.toggleTreeCollapse(index);
+                      },
+                      icon: Icon(
+                        node.collapsed > 0
+                            ? Icons.expand_more
+                            : Icons.expand_less,
+                        size: 16,
+                      ),
+                      label: Text(
+                        node.collapsed > 0
+                            ? '展开 ${node.collapsed} 条回复'
+                            : '收起回复',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+        return child;
+      },
     );
   }
 }
