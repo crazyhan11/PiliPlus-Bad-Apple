@@ -60,6 +60,24 @@ class VideoReplyReplyController extends ReplyController
       ..refresh();
   }
 
+  int treeIndexOfReply(ReplyInfo reply) {
+    final tree = replyTree.value;
+    return tree == null
+        ? -1
+        : tree.toList().indexWhere((node) => identical(node.reply, reply));
+  }
+
+  @override
+  void onRemove(int index, ReplyInfo item, int? subIndex) {
+    final tree = replyTree.value;
+    if (tree != null) {
+      final treeIndex = treeIndexOfReply(item);
+      if (treeIndex != -1) tree.remove(treeIndex);
+    }
+    super.onRemove(index, item, subIndex);
+    if (tree != null) replyTree.refresh();
+  }
+
   final index = RxnInt();
 
   final listController = ListController();
@@ -220,6 +238,13 @@ class VideoReplyReplyController extends ReplyController
             loadingState
               ..value.dataOrNull?.insert(index! + 1, replyInfo)
               ..refresh();
+            if (replyTree.value case final tree?) {
+              final treeIndex = treeIndexOfReply(replyItem);
+              if (treeIndex != -1) {
+                tree.appendLeaf(replyInfo, treeIndex);
+                replyTree.refresh();
+              }
+            }
             if (enableCommAntifraud) {
               onCheckReply(replyInfo, isManual: false);
             }
