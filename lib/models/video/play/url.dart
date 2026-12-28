@@ -276,6 +276,10 @@ abstract class BaseItem {
   }
 }
 
+extension BaseItemExt<T extends BaseItem> on List<T> {
+  Set<int> get availableVideoQualities => map((i) => i.id!).toSet();
+}
+
 class VideoItem extends BaseItem {
   late VideoQuality quality;
 

@@ -64,6 +64,10 @@ abstract final class GStorage {
       ).then((res) => watchProgress = res),
     ]);
 
+    for (final account in Accounts.account.values) {
+      account.refreshTokenIfNeeded();
+    }
+
     if (Pref.saveReply) {
       reply = await Hive.openBox<Uint8List>(
         'reply',

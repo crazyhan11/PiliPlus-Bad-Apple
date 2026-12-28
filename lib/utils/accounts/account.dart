@@ -1,9 +1,12 @@
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/http/refresh.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/grpc_headers.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:cookie_jar/cookie_jar.dart';
+import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:hive_ce/hive.dart';
 
 sealed class Account {
@@ -47,13 +50,16 @@ class LoginAccount extends Account {
   final DefaultCookieJar cookieJar;
   @override
   @HiveField(1)
-  final String? accessKey;
+  String? accessKey;
   @override
   @HiveField(2)
-  final String? refresh;
+  String? refresh;
   @override
   @HiveField(3)
   final Set<AccountType> type;
+
+  @HiveField(4)
+  int? expiresIn;
 
   @override
   bool activated = false;
@@ -74,8 +80,17 @@ class LoginAccount extends Account {
   );
 
   @override
-  late final String csrf =
+  String get csrf => _csrf;
+  late String _csrf =
       cookieJar.domainCookies['bilibili.com']!['/']!['bili_jct']!.cookie.value;
+
+  void syncCsrfFromCookies() {
+    final cookie = cookieJar
+        .domainCookies['bilibili.com']?['/']?['bili_jct']
+        ?.cookie
+        .value;
+    if (cookie != null) _csrf = cookie;
+  }
 
   bool _hasDelete = false;
 
@@ -98,6 +113,7 @@ class LoginAccount extends Account {
     'accessKey': accessKey,
     'refresh': refresh,
     'type': type.map((i) => i.index).toList(),
+    'expires_in': ?expiresIn,
   };
 
   late final String _midStr = cookieJar
@@ -121,7 +137,80 @@ class LoginAccount extends Account {
     json['accessKey'],
     json['refresh'],
     (json['type'] as Iterable?)?.map((i) => AccountType.values[i]).toSet(),
-  );
+  )..expiresIn = json['expires_in'] as int?;
+
+  static int get _nowInSeconds => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  Future<void> refreshTokenIfNeeded() async {
+    try {
+      var expiresIn = this.expiresIn;
+      if (expiresIn == null) {
+        final oauthInfo = await RefreshHttp.oauthInfo(this);
+        if (oauthInfo case Success(:final response)) {
+          this.expiresIn = expiresIn =
+              _nowInSeconds + (response['expires_in'] as int);
+          await onChange();
+        }
+      }
+      if (expiresIn == null) return;
+
+      final expiresInDays =
+          (expiresIn - _nowInSeconds) / Duration.secondsPerDay;
+      if (expiresInDays >= 5) return;
+
+      final refreshToken = await RefreshHttp.refreshToken(this);
+      if (refreshToken case Success(:final response)) {
+        if (response['status'] != 0) return;
+
+        final cookies = (response['cookie_info'] as Map)['cookies'] as List;
+        final session =
+            cookies.firstWhere((e) => e['name'] == 'SESSDATA')['value']
+                as String;
+        final confirm = await RefreshHttp.confirmRefresh(
+          this,
+          session: session,
+        );
+        if (!confirm.isSuccess) return;
+
+        final tokenInfo = response['token_info'] as Map;
+        accessKey = tokenInfo['access_token'] as String;
+        refresh = tokenInfo['refresh_token'] as String;
+        expiresIn = _nowInSeconds + (tokenInfo['expires_in'] as int);
+        this.expiresIn = expiresIn;
+
+        final domainCookies = (cookieJar.domainCookies['bilibili.com'] ??= {
+          '/': {},
+        })['/']!;
+        void saveCookie(String key, String value) {
+          domainCookies[key] = SerializableCookie(
+            Cookie(key, value)..setBiliDomain(),
+          );
+        }
+
+        saveCookie('SESSDATA', session);
+        for (final cookie in cookies) {
+          switch (cookie['name']) {
+            case 'bili_jct':
+              saveCookie('bili_jct', cookie['value'] as String);
+              _csrf = cookie['value'] as String;
+            case 'DedeUserID':
+              saveCookie('DedeUserID', cookie['value'] as String);
+            case 'DedeUserID__ckMd5':
+              saveCookie('DedeUserID__ckMd5', cookie['value'] as String);
+            case 'sid':
+              saveCookie('sid', cookie['value'] as String);
+          }
+        }
+        saveCookie('b_nut', _nowInSeconds.toString());
+        grpcHeaders
+          ..clear()
+          ..addAll(GrpcHeaders.newHeaders(accessKey));
+        await onChange();
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('refresh token failed: $e');
+    }
+  }
 
   @override
   int get hashCode => mid.hashCode;

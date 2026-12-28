@@ -828,6 +828,12 @@ class VideoDetailController extends GetxController
       voiceBalance: plPlayerController.enableAudioNormalization,
     );
 
+    final owner = PlPlayerController.playOwnerTag;
+    if (isClosed || (owner != null && owner != heroTag)) {
+      isQuerying = false;
+      return;
+    }
+
     if (result case Success(:final response)) {
       data = response;
 

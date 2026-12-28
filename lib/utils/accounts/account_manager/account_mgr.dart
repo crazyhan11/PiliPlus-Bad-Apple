@@ -45,7 +45,13 @@ class AccountManager extends Interceptor {
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final path = options.path;
 
-    late final Account account = options.extra['account'] ?? _findAccount(path);
+    final explicitAccount = options.extra['account'];
+    final Account account = explicitAccount is Account
+        ? explicitAccount
+        : _findAccount(path);
+    // Bind the resolved account to this request. The response interceptor must
+    // save Set-Cookie into the same account that sent the request.
+    options.extra['account'] = account;
 
     if (account is NoAccount || _skipCookie(path)) return handler.next(options);
 
@@ -206,6 +212,9 @@ class AccountManager extends Interceptor {
     final originalUri = response.requestOptions.uri;
     final realUri = originalUri.resolveUri(response.realUri);
     await account.cookieJar.saveFromResponse(realUri, cookies);
+    if (account is LoginAccount) {
+      account.syncCsrfFromCookies();
+    }
     if (isRedirectRequest && locations.isNotEmpty) {
       final originalUri = response.realUri;
       await Future.wait(

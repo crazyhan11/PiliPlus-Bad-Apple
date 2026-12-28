@@ -785,10 +785,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         }
         final videoFormat = videoInfo.supportFormats!;
         final totalQaSam = videoFormat.length;
-        final usefulQaSam = videoInfo.dash!.video!
-            .map((i) => i.id)
-            .toSet()
-            .length;
+        final availableQa = videoInfo.dash!.video!.availableVideoQualities;
         return PopupMenuButton<int>(
           tooltip: '画质',
           requestFocus: false,
@@ -797,7 +794,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           itemBuilder: (context) {
             return List.generate(totalQaSam, (index) {
               final item = videoFormat[index];
-              final enabled = index >= totalQaSam - usefulQaSam;
+              final enabled = availableQa.contains(item.quality);
               return PopupMenuItem<int>(
                 enabled: enabled,
                 height: 35,

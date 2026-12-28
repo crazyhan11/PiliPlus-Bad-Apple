@@ -27,6 +27,16 @@ abstract final class VideoUtils {
   }) {
     defaultCDNService ??= cdnService;
 
+    if (defaultCDNService == CDNService.akamai &&
+        !(isAudio && disableAudioCDN)) {
+      // Akamai URLs carry their own signature (hdnts). Rewriting only their
+      // host would preserve a signature issued for a different CDN and 403.
+      return urls.firstWhere(
+        (url) => Uri.tryParse(url)?.host == CDNService.akamai.host,
+        orElse: () => urls.first,
+      );
+    }
+
     if (defaultCDNService == CDNService.baseUrl) {
       return urls.first;
     }
@@ -47,7 +57,9 @@ abstract final class VideoUtils {
               (isAudio && disableAudioCDN)) {
             return url;
           }
-          return uri.replace(host: defaultCDNService.host).toString();
+          return uri
+              .replace(host: defaultCDNService.host, port: 443)
+              .toString();
         }
       }
 
@@ -86,7 +98,10 @@ abstract final class VideoUtils {
                   queryParameters: {'url': mcdnTf},
                 ).toString()
         : Uri.parse(mcdnUpgcxcode)
-              .replace(host: defaultCDNService.host ?? CDNService.ali.host)
+              .replace(
+                host: defaultCDNService.host ?? CDNService.ali.host,
+                port: 443,
+              )
               .toString();
   }
 

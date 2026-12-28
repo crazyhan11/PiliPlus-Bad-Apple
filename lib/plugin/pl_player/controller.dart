@@ -462,11 +462,17 @@ class PlPlayerController with BlockConfigMixin {
     return _instance != null;
   }
 
-  static void setPlayCallBack(PlayCallback? playCallBack) {
+  static void setPlayCallBack(
+    PlayCallback? playCallBack, {
+    String? ownerTag,
+  }) {
     _playCallBack = playCallBack;
+    _playOwnerTag = playCallBack == null ? null : ownerTag;
   }
 
   static PlayCallback? _playCallBack;
+  static String? _playOwnerTag;
+  static String? get playOwnerTag => _playOwnerTag;
 
   static Future<void>? playIfExists() {
     return _playCallBack?.call();
