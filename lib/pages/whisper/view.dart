@@ -28,11 +28,12 @@ class _WhisperPageState extends State<WhisperPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
+    final useGlass = IOSGlassSurface.isSupported;
     final content = Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: Colors.transparent,
+      backgroundColor: useGlass ? Colors.transparent : null,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: useGlass ? Colors.transparent : null,
         title: const Text('消息'),
         actions: [
           IconButton(
@@ -110,6 +111,7 @@ class _WhisperPageState extends State<WhisperPage> {
         ),
       ),
     );
+    if (!useGlass) return content;
     final colorScheme = theme.colorScheme;
     return AppPageBackground(
       fallbackColors: [
@@ -167,7 +169,9 @@ class _WhisperPageState extends State<WhisperPage> {
       padding: EdgeInsets.only(left: padding.left, right: padding.right),
       sliver: SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: IOSGlassSurface.isSupported
+              ? const EdgeInsets.symmetric(horizontal: 14)
+              : EdgeInsets.zero,
           child: IOSGlassSurface(
             borderRadius: 24,
             tintColor: const Color(0x16000000),

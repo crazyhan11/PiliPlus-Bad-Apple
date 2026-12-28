@@ -159,7 +159,9 @@ class _MediaPageState extends CommonPageState<MinePage>
     const padding = EdgeInsets.all(8);
     const style = ButtonStyle(tapTargetSize: .shrinkWrap);
     final actions = Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: IOSGlassSurface.isSupported
+          ? MainAxisSize.min
+          : MainAxisSize.max,
       spacing: 5,
       mainAxisAlignment: .end,
       children: [
@@ -208,14 +210,15 @@ class _MediaPageState extends CommonPageState<MinePage>
             );
           },
         ),
-        IconButton(
-          iconSize: iconSize,
-          padding: padding,
-          style: style,
-          tooltip: '背景设置',
-          onPressed: () => Get.toNamed('/appBackground'),
-          icon: const Icon(Icons.image_outlined),
-        ),
+        if (IOSGlassSurface.isSupported)
+          IconButton(
+            iconSize: iconSize,
+            padding: padding,
+            style: style,
+            tooltip: '背景设置',
+            onPressed: () => Get.toNamed('/appBackground'),
+            icon: const Icon(Icons.image_outlined),
+          ),
         IconButton(
           iconSize: iconSize,
           padding: padding,

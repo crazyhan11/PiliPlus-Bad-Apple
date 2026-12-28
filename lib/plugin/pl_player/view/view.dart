@@ -845,7 +845,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       /// 全屏
       BottomControlType.fullscreen => Listener(
         onPointerDown: (event) {
-          _fullscreenFromTouch = event.kind == ui.PointerDeviceKind.touch;
+          _fullscreenFromTouch =
+              Platform.isMacOS && event.kind == ui.PointerDeviceKind.touch;
         },
         child: ComBtn(
           width: widgetWidth,
@@ -975,7 +976,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     // On the touchscreen Mac, pinch-to-zoom also reaches this scale recognizer.
     // Never interpret a multi-finger focal-point shift as the single-finger
     // vertical swipe that toggles fullscreen (or changes volume).
-    if (details.pointerCount > 1) {
+    if (Platform.isMacOS && details.pointerCount > 1) {
       if (_gestureType == .horizontal) {
         plPlayerController
           ..isSeeking.value = false

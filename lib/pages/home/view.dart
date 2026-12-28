@@ -37,16 +37,21 @@ class _HomePageState extends CommonPageState<HomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    final dockScale = (MediaQuery.sizeOf(context).shortestSide / 720)
-        .clamp(0.8, 1.4)
-        .toDouble();
-    final dockHeight = 60 * dockScale;
+    final useGlassDock =
+        IOSGlassSurface.isSupported && context.isTablet && context.isLandscape;
+    final dockScale = useGlassDock
+        ? (MediaQuery.sizeOf(context).shortestSide / 720)
+              .clamp(0.8, 1.4)
+              .toDouble()
+        : 1.0;
+    final dockHeight = useGlassDock ? 60 * dockScale : 42.0;
     final dockFontSize = 16 * dockScale;
     final dockRadius = 30 * dockScale;
     Widget tabBar;
     if (_homeController.tabs.length > 1) {
       Widget tabs = SizedBox(
         height: dockHeight,
+        width: useGlassDock ? null : double.infinity,
         child: TabBar(
           controller: _homeController.tabController,
           tabs: _homeController.tabs.map((e) => Tab(text: e.label)).toList(),
@@ -55,9 +60,9 @@ class _HomePageState extends CommonPageState<HomePage>
           dividerHeight: 0,
           splashBorderRadius: Style.mdRadius,
           tabAlignment: TabAlignment.center,
-          labelStyle: theme.textTheme.titleMedium?.copyWith(
-            fontSize: dockFontSize,
-          ),
+          labelStyle: useGlassDock
+              ? theme.textTheme.titleMedium?.copyWith(fontSize: dockFontSize)
+              : null,
           onTap: (_) {
             feedBack();
             if (!_homeController.tabController.indexIsChanging) {
@@ -66,9 +71,7 @@ class _HomePageState extends CommonPageState<HomePage>
           },
         ),
       );
-      if (IOSGlassSurface.isSupported &&
-          context.isTablet &&
-          context.isLandscape) {
+      if (useGlassDock) {
         tabs = Align(
           alignment: Alignment.center,
           child: ConstrainedBox(

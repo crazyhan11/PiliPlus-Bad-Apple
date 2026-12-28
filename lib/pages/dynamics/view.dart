@@ -186,7 +186,9 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         child: TabBar(
           dividerHeight: 0,
           isScrollable: true,
-          tabAlignment: .start,
+          tabAlignment: IOSGlassSurface.isSupported
+              ? TabAlignment.start
+              : TabAlignment.center,
           dividerColor: Colors.transparent,
           labelColor: theme.colorScheme.primary,
           indicatorColor: theme.colorScheme.primary,
