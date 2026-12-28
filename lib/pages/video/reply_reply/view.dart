@@ -11,6 +11,7 @@ import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/pages/common/slide/common_slide_page.dart';
 import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:PiliPlus/pages/video/reply/widgets/reply_threaded_indent_box.dart';
 import 'package:PiliPlus/pages/video/reply_reply/controller.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/extension/widget_ext.dart';
@@ -22,6 +23,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
+
+final _threadColorsLight = [
+  Colors.redAccent,
+  Colors.orangeAccent,
+  Colors.yellowAccent.shade400,
+  Colors.greenAccent,
+  Colors.cyanAccent,
+  Colors.blueAccent,
+  Colors.purpleAccent,
+];
+
+final _threadColorsDark = [
+  Colors.red.shade900,
+  Colors.orange.shade900,
+  Colors.yellow.shade800,
+  Colors.green.shade900,
+  Colors.cyan.shade900,
+  Colors.blue.shade900,
+  Colors.deepPurple.shade900,
+];
 
 class VideoReplyReplyPanel extends CommonSlidePage {
   const VideoReplyReplyPanel({
@@ -418,40 +439,45 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
         } else {
           item = _replyItem(context, node.reply, dataIndex);
         }
-        Widget child = Padding(
-          padding: EdgeInsets.only(left: node.depth * 16.0),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              item,
-              if (!node.isLeaf)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: EdgeInsets.only(left: (node.depth + 1) * 16.0),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        _controller.toggleTreeCollapse(index);
-                      },
-                      icon: Icon(
-                        node.collapsed > 0
-                            ? Icons.expand_more
-                            : Icons.expand_less,
-                        size: 16,
-                      ),
-                      label: Text(
-                        node.collapsed > 0
-                            ? '展开 ${node.collapsed} 条回复'
-                            : '收起回复',
-                        style: const TextStyle(fontSize: 12),
-                      ),
+        final child = Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            item,
+            if (!node.isLeaf)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: TextButton.icon(
+                    onPressed: () {
+                      _controller.toggleTreeCollapse(index);
+                    },
+                    icon: Icon(
+                      node.collapsed > 0
+                          ? Icons.expand_more
+                          : Icons.expand_less,
+                      size: 16,
+                    ),
+                    label: Text(
+                      node.collapsed > 0 ? '展开 ${node.collapsed} 条回复' : '收起回复',
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         );
-        return child;
+        return ReplyThreadedIndentBox(
+          depth: node.depth,
+          colors: Theme.of(context).brightness == Brightness.light
+              ? _threadColorsLight
+              : _threadColorsDark,
+          divColor: colorScheme.outline.withValues(alpha: 0.08),
+          onTapLine: node.isLeaf
+              ? null
+              : () => _controller.toggleTreeCollapse(index),
+          child: child,
+        );
       },
     );
   }
