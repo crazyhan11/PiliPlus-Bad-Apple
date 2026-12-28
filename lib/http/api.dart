@@ -1023,4 +1023,10 @@ abstract final class Api {
 
   static const String confirmRefresh =
       '${HttpString.passBaseUrl}/x/passport-login/confirm/refresh';
+
+  static const String safeCenterSecVerify =
+      '${HttpString.passBaseUrl}/x/safecenter/sec/verify';
+
+  static const String webExchangeCookie =
+      '${HttpString.passBaseUrl}/x/passport-login/web/exchange_cookie';
 }

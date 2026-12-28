@@ -120,17 +120,56 @@ class LoginPageController extends GetxController
   void getCaptcha(
     String geeGt,
     String geeChallenge,
-    VoidCallback onSuccess,
-  ) {
-    GeetestWebviewDialog.geetest(geeGt, geeChallenge).then((res) {
-      if (res is Map) {
-        captchaData
-          ..validate = res['geetest_validate']
-          ..seccode = res['geetest_seccode']
-          ..geetest = GeetestData(
-            challenge: res['geetest_challenge'],
-            gt: geeGt,
-          );
+    VoidCallback onSuccess, {
+    String? recaptchaType,
+  }) {
+    final isV4 = recaptchaType == 'geetest4';
+    GeetestWebviewDialog.geetest(
+      geeGt,
+      geeChallenge,
+      isV4: isV4,
+    ).then((res) {
+      if (res != null) {
+        if (isV4) {
+          final lotNumber = res['lot_number'];
+          final captchaOutput = res['captcha_output'];
+          final passToken = res['pass_token'];
+          final genTime = res['gen_time'];
+          if (lotNumber is! String ||
+              lotNumber.isEmpty ||
+              captchaOutput is! String ||
+              captchaOutput.isEmpty ||
+              passToken is! String ||
+              passToken.isEmpty ||
+              genTime is! String ||
+              genTime.isEmpty) {
+            SmartDialog.showToast('验证结果不完整，请重试');
+            return;
+          }
+          captchaData
+            ..validate = null
+            ..seccode = null
+            ..lotNumber = lotNumber
+            ..captchaOutput = captchaOutput
+            ..passToken = passToken
+            ..genTime = genTime
+            ..geetest = GeetestData(
+              challenge: geeChallenge,
+              gt: geeGt,
+            );
+        } else {
+          captchaData
+            ..validate = res['geetest_validate']
+            ..seccode = res['geetest_seccode']
+            ..lotNumber = null
+            ..captchaOutput = null
+            ..passToken = null
+            ..genTime = null
+            ..geetest = GeetestData(
+              challenge: res['geetest_challenge'],
+              gt: geeGt,
+            );
+        }
         SmartDialog.showToast('验证成功');
         onSuccess();
       }
@@ -220,6 +259,10 @@ class LoginPageController extends GetxController
       geeSeccode: captchaData.seccode,
       geeChallenge: captchaData.geetest?.challenge,
       recaptchaToken: captchaData.token,
+      lotNumber: captchaData.lotNumber,
+      captchaOutput: captchaData.captchaOutput,
+      passToken: captchaData.passToken,
+      genTime: captchaData.genTime,
     );
     if (res['status']) {
       final data = res['data'];
@@ -335,6 +378,10 @@ class LoginPageController extends GetxController
                             geeSeccode: captchaData.seccode,
                             geeValidate: captchaData.validate,
                             recaptchaToken: captchaData.token,
+                            lotNumber: captchaData.lotNumber,
+                            captchaOutput: captchaData.captchaOutput,
+                            passToken: captchaData.passToken,
+                            genTime: captchaData.genTime,
                             refererUrl: url,
                           );
                       if (!safeCenterSendSmsCodeRes['status']) {
@@ -348,6 +395,7 @@ class LoginPageController extends GetxController
                       captchaKey =
                           safeCenterSendSmsCodeRes['data']['captcha_key'];
                     },
+                    recaptchaType: preCaptureRes['data']['recaptcha_type'],
                   );
                 },
               ),
@@ -440,7 +488,12 @@ class LoginPageController extends GetxController
           String geeGt = captureUri.queryParameters['gee_gt']!;
           String geeChallenge = captureUri.queryParameters['gee_challenge']!;
 
-          getCaptcha(geeGt, geeChallenge, loginByPassword);
+          getCaptcha(
+            geeGt,
+            geeChallenge,
+            loginByPassword,
+            recaptchaType: captureUri.queryParameters['recaptcha_type'],
+          );
           break;
         default:
           SmartDialog.showToast(res['msg']);
@@ -549,6 +602,10 @@ class LoginPageController extends GetxController
       geeSeccode: captchaData.seccode,
       geeChallenge: captchaData.geetest?.challenge,
       recaptchaToken: captchaData.token,
+      lotNumber: captchaData.lotNumber,
+      captchaOutput: captchaData.captchaOutput,
+      passToken: captchaData.passToken,
+      genTime: captchaData.genTime,
     );
     if (res['status']) {
       SmartDialog.showToast('发送成功');
@@ -572,11 +629,13 @@ class LoginPageController extends GetxController
           String? captureUrl = res['data']?['recaptcha_url'];
           String? geeGt;
           String? geeChallenge;
+          String? recaptchaType;
           if (captureUrl != null && captureUrl.isNotEmpty) {
             Uri captureUri = Uri.parse(captureUrl);
             captchaData.token = captureUri.queryParameters['recaptcha_token'];
             geeGt = captureUri.queryParameters['gee_gt'];
             geeChallenge = captureUri.queryParameters['gee_challenge'];
+            recaptchaType = captureUri.queryParameters['recaptcha_type'];
           }
 
           if (!isGeeArgumentValid(geeGt, geeChallenge)) {
@@ -596,6 +655,7 @@ class LoginPageController extends GetxController
             geeGt = preCaptureRes['data']['gee_gt'];
             geeChallenge = preCaptureRes['data']['gee_challenge'];
             captchaData.token = preCaptureRes['data']['recaptcha_token'];
+            recaptchaType = preCaptureRes['data']['recaptcha_type'];
           }
 
           if (!isGeeArgumentValid(geeGt, geeChallenge)) {
@@ -603,7 +663,12 @@ class LoginPageController extends GetxController
             return;
           }
 
-          getCaptcha(geeGt!, geeChallenge!, sendSmsCode);
+          getCaptcha(
+            geeGt!,
+            geeChallenge!,
+            sendSmsCode,
+            recaptchaType: recaptchaType,
+          );
           break;
         default:
           SmartDialog.showToast(res['msg']);
