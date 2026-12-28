@@ -54,12 +54,12 @@ abstract final class ReplyGrpc {
         oid: Int64(oid),
         type: Int64(type),
         rpid: Int64.ZERO,
-        cursor: CursorReq(
-          mode: mode,
-          next: cursorNext,
-        ),
-        // mode: mode,
-        // pagination: offset == null ? null : FeedPagination(offset: offset),
+        // cursor: CursorReq(
+        //   mode: mode,
+        //   next: cursorNext,
+        // ),
+        mode: mode,
+        pagination: offset == null ? null : FeedPagination(offset: offset),
       ),
       MainListReply.fromBuffer,
     );
@@ -77,6 +77,21 @@ abstract final class ReplyGrpc {
           }
           return hasMatch;
         });
+      }
+
+      if (response.replies.isEmpty && !response.hasUpTop()) {
+        final nextOffset = response.paginationReply.nextOffset;
+        if (nextOffset.isNotEmpty &&
+            nextOffset != offset &&
+            !response.cursor.isEnd) {
+          return mainList(
+            type: type,
+            oid: oid,
+            mode: mode,
+            offset: nextOffset,
+            cursorNext: cursorNext,
+          );
+        }
       }
     }
     return res;

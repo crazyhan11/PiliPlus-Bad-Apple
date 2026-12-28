@@ -820,6 +820,7 @@ class VideoDetailController extends GetxController
     final result = await VideoHttp.videoUrl(
       cid: cid.value,
       bvid: bvid,
+      qn: VideoQuality.hdrVivid.code,
       epid: epId,
       seasonId: seasonId,
       tryLook: plPlayerController.tryLook,
@@ -894,20 +895,12 @@ class VideoDetailController extends GetxController
         isQuerying = false;
         return;
       }
+      await _supplementVideoQualities();
       final List<VideoItem> videoList = data.dash!.video!;
       // if (kDebugMode) debugPrint("allVideosList:${allVideosList}");
-      // 当前可播放的最高质量视频
-      final curHighestVideoQa = videoList.first.quality.code;
-      // 预设的画质为null，则当前可用的最高质量
-      int targetVideoQa = curHighestVideoQa;
-      if (data.acceptQuality?.isNotEmpty == true &&
-          plPlayerController.cacheVideoQa! <= curHighestVideoQa) {
-        // 如果预设的画质低于当前最高
-        targetVideoQa = data.acceptQuality!.findClosestTarget(
-          (e) => e <= plPlayerController.cacheVideoQa!,
-          (a, b) => a > b ? a : b,
-        );
-      }
+      final targetVideoQa = data.findAvailableVideoQuality(
+        plPlayerController.cacheVideoQa!,
+      );
       currentVideoQa.value = VideoQuality.fromCode(targetVideoQa);
 
       /// 优先顺序 设置中指定解码格式 -> 当前可选的首个解码格式
@@ -972,6 +965,29 @@ class VideoDetailController extends GetxController
       result.toast();
     }
     isQuerying = false;
+  }
+
+  Future<LoadingState<PlayUrlModel>> _getVideoUrl(int quality) {
+    return VideoHttp.videoUrl(
+      cid: cid.value,
+      bvid: bvid,
+      qn: quality,
+      epid: epId,
+      seasonId: seasonId,
+      tryLook: plPlayerController.tryLook,
+      videoType: _actualVideoType ?? videoType,
+      language: currLang.value,
+      voiceBalance: plPlayerController.enableAudioNormalization,
+    );
+  }
+
+  Future<void> _supplementVideoQualities() async {
+    final quality = data.missingVideoQualityBelowHighest;
+    if (quality == -1) return;
+    final result = await _getVideoUrl(quality);
+    if (result case Success(:final response)) {
+      data.dash!.video!.merge(response.dash?.video);
+    }
   }
 
   late final List<PostSegmentModel> postList = <PostSegmentModel>[];

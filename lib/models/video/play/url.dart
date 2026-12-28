@@ -58,6 +58,34 @@ class PlayUrlModel {
   Language? language;
   List<SegmentItemModel>? clipInfoList;
 
+  int findAvailableVideoQuality(int preferredQuality) {
+    final highest = dash!.video!.first.quality.code;
+    if (acceptQuality case final qualities? when preferredQuality <= highest) {
+      return qualities.findClosestTarget(
+        (e) => e <= preferredQuality,
+        max,
+      );
+    }
+    return highest;
+  }
+
+  int get missingVideoQualityBelowHighest {
+    final video = dash!.video!;
+    final available = video.availableVideoQualities;
+    final highest = video.first.id!;
+    var best = -1;
+    for (final item in supportFormats!) {
+      final quality = item.quality;
+      if (quality != null &&
+          best < quality &&
+          quality < highest &&
+          !available.contains(quality)) {
+        best = quality;
+      }
+    }
+    return best;
+  }
+
   PlayUrlModel.fromJson(Map<String, dynamic> json) {
     from = json['from'];
     result = json['result'];
@@ -277,6 +305,15 @@ abstract class BaseItem {
 }
 
 extension BaseItemExt<T extends BaseItem> on List<T> {
+  void merge(List<T>? other) {
+    if (other == null) return;
+    final keys = {for (final item in this) (item.id, item.codecid)};
+    for (final item in other) {
+      if (keys.add((item.id, item.codecid))) add(item);
+    }
+    sort((a, b) => b.id!.compareTo(a.id!));
+  }
+
   Set<int> get availableVideoQualities => map((i) => i.id!).toSet();
 }
 
