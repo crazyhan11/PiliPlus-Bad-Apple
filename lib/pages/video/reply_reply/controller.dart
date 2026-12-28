@@ -14,6 +14,7 @@ import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -39,6 +40,7 @@ class VideoReplyReplyController extends ReplyController
   final firstFloor = Rxn<ReplyInfo>();
   final replyTree = Rxn<ReplyTree>();
   final showReplyTree = false.obs;
+  bool _loadingAllForTree = false;
 
   void buildTree() {
     final data = loadingState.value.dataOrNull;
@@ -52,6 +54,35 @@ class VideoReplyReplyController extends ReplyController
       removed: const {},
     );
     showReplyTree.value = true;
+  }
+
+  Future<void> loadAllForTree() async {
+    if (_loadingAllForTree) return;
+    _loadingAllForTree = true;
+    SmartDialog.showLoading(msg: '正在加载全部回复');
+    try {
+      for (var round = 0; round < 50 && !isEnd; round++) {
+        while (isLoading) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        final before = loadingState.value.dataOrNull?.length ?? 0;
+        await onLoadMore();
+        final after = loadingState.value.dataOrNull?.length ?? 0;
+        if (!isEnd && after <= before) {
+          SmartDialog.showToast('加载中断，请稍后重试');
+          return;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+      if (!isEnd) {
+        SmartDialog.showToast('回复较多，请继续加载或稍后重试');
+        return;
+      }
+      buildTree();
+    } finally {
+      _loadingAllForTree = false;
+      SmartDialog.dismiss(status: SmartStatus.loading);
+    }
   }
 
   void toggleTreeCollapse(int index) {

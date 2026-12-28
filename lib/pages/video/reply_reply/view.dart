@@ -1,6 +1,7 @@
 import 'package:PiliPlus/common/skeleton/video_reply.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/colored_box_transition.dart';
+import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/sliver/sliver_pinned_header.dart';
@@ -264,13 +265,18 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
             ),
             IconButton(
               visualDensity: .compact,
-              onPressed: () {
+              onPressed: () async {
                 if (_controller.replyTree.value != null) {
                   _controller.showReplyTree.toggle();
                   return;
                 }
                 if (!_controller.isEnd) {
-                  SmartDialog.showToast('请先加载全部回复');
+                  final ok = await showConfirmDialog(
+                    context: context,
+                    title: const Text('是否加载全部回复以显示线程化评论？'),
+                    content: const Text('这将消耗一定流量，且可能导致 IP 或账号风控'),
+                  );
+                  if (ok) await _controller.loadAllForTree();
                   return;
                 }
                 _controller.buildTree();
