@@ -558,6 +558,12 @@ List<SettingsModel> get extraSettings => [
     onTap: _showReplySortDialog,
   ),
   NormalModel(
+    title: '线程式评论折叠阈值',
+    leading: const Icon(Icons.account_tree_outlined),
+    getSubtitle: () => '当前：${Pref.foldDepth}，0为不折叠',
+    onTap: _showFoldDepthDialog,
+  ),
+  NormalModel(
     title: '动态展示',
     leading: const Icon(Icons.dynamic_feed_rounded),
     getSubtitle: () => '当前优先展示「${Pref.defaultDynamicType.label}」',
@@ -1098,6 +1104,27 @@ Future<void> _showReplySortDialog(
   );
   if (res != null) {
     await GStorage.setting.put(SettingBoxKey.replySortType, res.index);
+    setState();
+  }
+}
+
+Future<void> _showFoldDepthDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final res = await showDialog<double>(
+    context: context,
+    builder: (context) => SliderDialog(
+      title: const Text('线程式评论折叠阈值'),
+      min: 0,
+      max: 18,
+      divisions: 18,
+      precise: 0,
+      value: Pref.foldDepth.toDouble(),
+    ),
+  );
+  if (res != null) {
+    await GStorage.setting.put(SettingBoxKey.foldDepth, res.toInt());
     setState();
   }
 }

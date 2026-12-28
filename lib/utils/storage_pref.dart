@@ -746,6 +746,9 @@ abstract final class Pref {
         defaultValue: ReplySortType.hot.index,
       )];
 
+  static int get foldDepth =>
+      _setting.get(SettingBoxKey.foldDepth, defaultValue: 0);
+
   static DynamicBadgeMode get dynamicBadgeMode =>
       DynamicBadgeMode.values[_setting.get(
         SettingBoxKey.dynamicBadgeMode,

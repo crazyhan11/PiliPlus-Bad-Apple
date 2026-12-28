@@ -52,6 +52,7 @@ class VideoReplyReplyController extends ReplyController
       seen: seen,
       rootId: firstFloor.value?.id ?? data.first.root,
       removed: const {},
+      foldDepth: Pref.foldDepth,
     );
     showReplyTree.value = true;
   }
