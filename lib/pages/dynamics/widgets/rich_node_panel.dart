@@ -31,12 +31,13 @@ TextSpan? richNode(
 
     final moduleDynamic = item.modules.moduleDynamic;
     List<RichTextNodeItem>? richTextNodes;
+    final opus = moduleDynamic?.major?.opus;
     if (moduleDynamic?.desc case final desc?) {
       richTextNodes = desc.richTextNodes;
       if (richTextNodes == null || richTextNodes.isEmpty) {
         return TextSpan(text: desc.text);
       }
-    } else if (moduleDynamic?.major?.opus case DynamicOpusModel(
+    } else if (opus case DynamicOpusModel(
       :final title,
       :final summary,
     )) {
@@ -364,6 +365,22 @@ TextSpan? richNode(
             );
             break;
         }
+      }
+      if (opus?.redirect ?? false) {
+        spanChildren.add(
+          TextSpan(
+            text: '\n${DynamicOpusModel.redirectText}',
+            style: style,
+            recognizer: (NoDeadlineTapGestureRecognizer()
+              ..onTap = () => Get.toNamed(
+                '/articlePage',
+                parameters: {
+                  'id': '${item.idStr}',
+                  'type': 'opus',
+                },
+              )),
+          ),
+        );
       }
       return TextSpan(children: spanChildren);
     }
