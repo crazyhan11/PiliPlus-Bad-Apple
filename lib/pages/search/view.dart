@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:PiliPlus/common/widgets/dialog/export_import.dart';
 import 'package:PiliPlus/common/widgets/disabled_icon.dart';
+import 'package:PiliPlus/common/widgets/app_page_background.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
+import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
 import 'package:PiliPlus/common/widgets/sliver_wrap.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models_new/search/search_rcmd/data.dart';
@@ -57,7 +59,8 @@ class _SearchPageState extends State<SearchPage> {
         ? _buildHotSearch(isTrending: false)
         : null;
 
-    return Scaffold(
+    final content = Scaffold(
+      backgroundColor: IOSGlassSurface.isSupported ? Colors.transparent : null,
       appBar: _buildAppBar,
       body: Padding(
         padding: .only(left: padding.left, right: padding.right),
@@ -81,6 +84,50 @@ class _SearchPageState extends State<SearchPage> {
             SliverPadding(padding: .only(bottom: padding.bottom)),
           ],
         ),
+      ),
+      bottomNavigationBar: IOSGlassSurface.isSupported ? _dock() : null,
+    );
+    if (!IOSGlassSurface.isSupported) return content;
+    final colorScheme = theme.colorScheme;
+    return AppPageBackground(
+      fallbackColors: [
+        colorScheme.surface,
+        Color.lerp(colorScheme.surface, colorScheme.primaryContainer, 0.22)!,
+        Color.lerp(colorScheme.surface, colorScheme.tertiaryContainer, 0.16)!,
+      ],
+      child: content,
+    );
+  }
+
+  /// The floating search action from the lost-source search page.
+  Widget _dock() {
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 12),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Obx(() {
+          final uidMode = _searchController.showUidBtn.value;
+          return AppleGlassSurface(
+            borderRadius: 28,
+            child: IconButton(
+              tooltip: uidMode ? 'UID搜索用户' : '搜索',
+              icon: Icon(
+                uidMode ? Icons.person_outline : Icons.search,
+                size: 24,
+              ),
+              onPressed: () {
+                if (uidMode) {
+                  Get.toNamed(
+                    '/member?mid=${_searchController.controller.text}',
+                  );
+                } else {
+                  _searchController.submit();
+                }
+              },
+            ),
+          );
+        }),
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -122,3 +124,131 @@ class IOSGlassSurface extends StatelessWidget {
 }
 
 enum IOSGlassStyle { clear, regular }
+
+/// The glass material used by the lost-source BadApple build.
+///
+/// It keeps the original BackdropFilter + blur backing and adds the subtle
+/// white gradient, border, shadow and liquid edge highlight.  The plain
+/// [IOSGlassSurface] above is the later, cheaper fallback and is still used
+/// by the navigation chrome.
+class AppleGlassSurface extends StatelessWidget {
+  const AppleGlassSurface({
+    super.key,
+    required this.child,
+    this.borderRadius = 24,
+    this.style = IOSGlassStyle.regular,
+    this.tintColor = const Color(0x16000000),
+    this.materialOpacity = 0.18,
+    this.blurSigma,
+  });
+
+  final Widget child;
+  final double borderRadius;
+  final IOSGlassStyle style;
+  final Color tintColor;
+  final double materialOpacity;
+  final double? blurSigma;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!IOSGlassSurface.isSupported) return child;
+
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(borderRadius);
+    final sigma = blurSigma ?? (style == IOSGlassStyle.clear ? 18.0 : 24.0);
+
+    // Lost-object-pool gradient: [white 18%, white 5%, black 6%] for light
+    // and [white 27%, white 9%, black 4%] for dark, scaled by
+    // materialOpacity (0.18 in the video/dynamic call sites).
+    final raw = dark
+        ? const [Color(0x46FFFFFF), Color(0x18FFFFFF), Color(0x0A000000)]
+        : const [Color(0x2EFFFFFF), Color(0x0CFFFFFF), Color(0x10000000)];
+    final gradientColors = [
+      for (final color in raw)
+        color.withValues(alpha: color.a * materialOpacity),
+    ];
+
+    final frosted = ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: tintColor,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: gradientColors,
+            ),
+            borderRadius: radius,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: dark ? 0.16 : 0.42),
+              width: 0.75,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? 0.18 : 0.10),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: CustomPaint(
+          foregroundPainter: _LiquidGlassEdgePainter(
+            borderRadius: borderRadius,
+            dark: dark,
+          ),
+          child: frosted,
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidGlassEdgePainter extends CustomPainter {
+  const _LiquidGlassEdgePainter({
+    required this.borderRadius,
+    required this.dark,
+  });
+
+  final double borderRadius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(0.5),
+      Radius.circular(borderRadius - 0.5),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: dark ? 0.30 : 0.55),
+          Colors.white.withValues(alpha: 0.02),
+          Colors.white.withValues(alpha: dark ? 0.08 : 0.18),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(_LiquidGlassEdgePainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius || oldDelegate.dark != dark;
+  }
+}

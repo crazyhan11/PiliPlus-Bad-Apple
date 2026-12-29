@@ -128,14 +128,8 @@ class DynamicPanel extends StatelessWidget {
     if (IOSGlassSurface.isSupported) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(10, 5, 10, 5),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface.withValues(alpha: 0.62),
-            borderRadius: const BorderRadius.all(Radius.circular(14)),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.24),
-            ),
-          ),
+        child: AppleGlassSurface(
+          borderRadius: 14,
           child: child,
         ),
       );
