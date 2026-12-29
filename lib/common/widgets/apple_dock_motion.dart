@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/material.dart';
 
 /// Pointer-driven magnification for a row/rail of dock items.
@@ -51,6 +52,7 @@ class _AppleDockMotionState extends State<AppleDockMotion> {
       final secondary = widget.axis == Axis.horizontal ? dy : dx;
       if (primary.abs() >= 24 && primary.abs() > secondary.abs() * 1.2) {
         _swipeHandled = true;
+        HapticFeedback.selectionClick();
         widget.onSwipe?.call(primary < 0 ? 1 : -1);
       }
     }

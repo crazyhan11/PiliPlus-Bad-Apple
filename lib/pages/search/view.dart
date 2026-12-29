@@ -408,6 +408,7 @@ class _SearchPageState extends State<SearchPage> {
                     onLongPress: _searchController.onLongSelect,
                     fontSize: 14,
                     height: 1,
+                    bgColor: Colors.transparent,
                     padding: const .fromLTRB(11, 8, 11, 0),
                   ),
                 ),
