@@ -168,28 +168,32 @@ class AppleGlassSurface extends StatelessWidget {
         color.withValues(alpha: color.a * materialOpacity),
     ];
 
-    final frosted = ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tintColor,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: gradientColors,
-            ),
-            borderRadius: radius,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: dark ? 0.16 : 0.42),
-              width: 0.75,
-            ),
-          ),
-          child: child,
+    Widget surface = DecoratedBox(
+      decoration: BoxDecoration(
+        color: tintColor,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradientColors,
+        ),
+        borderRadius: radius,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: dark ? 0.16 : 0.42),
+          width: 0.75,
         ),
       ),
+      child: child,
     );
+    // TurnipMetal: the existing IOSGlassSurface deliberately avoids a live
+    // BackdropFilter on macOS because it stutters the home UI and native
+    // playback. Preserve that protection for the restored glass.
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      surface = BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: surface,
+      );
+    }
+    final frosted = ClipRRect(borderRadius: radius, child: surface);
 
     return RepaintBoundary(
       child: DecoratedBox(
@@ -197,8 +201,11 @@ class AppleGlassSurface extends StatelessWidget {
           borderRadius: radius,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.18 : 0.10),
-              blurRadius: 16,
+              color: Colors.black.withValues(
+                alpha: dark ? 0.1411764705882353 : 0.09411764705882353,
+              ),
+              blurRadius: 18,
+              spreadRadius: -5,
               offset: const Offset(0, 6),
             ),
           ],

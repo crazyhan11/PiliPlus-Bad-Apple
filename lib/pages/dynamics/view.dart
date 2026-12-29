@@ -101,6 +101,21 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
     );
   }
 
+  Widget _glassUpPanel(ThemeData theme, {required bool left}) {
+    return Padding(
+      padding: left
+          ? const EdgeInsets.fromLTRB(8, 8, 4, 8)
+          : const EdgeInsets.fromLTRB(4, 8, 8, 8),
+      child: AppleGlassSurface(
+        borderRadius: 26,
+        style: IOSGlassStyle.clear,
+        tintColor: const Color(0x16000000),
+        materialOpacity: 1,
+        child: upPanelPart(theme),
+      ),
+    );
+  }
+
   Widget _buildUpPanel(LoadingState<FollowUpModel> upState) {
     return switch (upState) {
       Loading() => const SizedBox.shrink(),
@@ -175,7 +190,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         case UpPanelPosition.leftFixed:
           child = Row(
             children: [
-              upPanelPart(theme),
+              _glassUpPanel(theme, left: true),
               Expanded(child: child),
             ],
           );
@@ -184,7 +199,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
           child = Row(
             children: [
               Expanded(child: child),
-              upPanelPart(theme),
+              _glassUpPanel(theme, left: false),
             ],
           );
           actions = [_createDynamicBtn(theme)];

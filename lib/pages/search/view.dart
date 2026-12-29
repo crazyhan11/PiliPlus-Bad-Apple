@@ -98,57 +98,80 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// The glass-wrapped UID-search action from the lost-source AppBar.
-  Widget _dock() {
+  /// Lost-source `_dock`: a plain AppleGlassSurface wrapper around the
+  /// AppBar title row. It is not a standalone action button.
+  Widget _dock(
+    Widget child,
+    double radius, {
+    double materialOpacity = 1,
+    IOSGlassStyle style = IOSGlassStyle.clear,
+    Color tintColor = const Color(0x16000000),
+  }) {
     return AppleGlassSurface(
-      borderRadius: 22,
-      child: IconButton(
-        tooltip: 'UID搜索用户',
-        icon: const Icon(Icons.person_outline, size: 22),
-        onPressed: () => Get.toNamed(
-          '/member?mid=${_searchController.controller.text}',
-        ),
-      ),
+      borderRadius: radius,
+      style: style,
+      tintColor: tintColor,
+      materialOpacity: materialOpacity,
+      child: child,
     );
   }
 
   PreferredSizeWidget get _buildAppBar => AppBar(
-    shape: Border(
-      bottom: BorderSide(
-        color: theme.dividerColor.withValues(alpha: 0.08),
-        width: 1,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    scrolledUnderElevation: 0,
+    toolbarHeight: 60,
+    titleSpacing: 0,
+    title: Padding(
+      padding: const EdgeInsets.only(right: 14),
+      child: SizedBox(
+        height: 50,
+        child: _dock(
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  autofocus: true,
+                  focusNode: _searchController.searchFocusNode,
+                  controller: _searchController.controller,
+                  textInputAction: TextInputAction.search,
+                  onChanged: _searchController.onChange,
+                  decoration: InputDecoration(
+                    visualDensity: .standard,
+                    contentPadding: const EdgeInsets.only(left: 16),
+                    hintText: _searchController.hintText ?? '搜索',
+                    border: InputBorder.none,
+                  ),
+                  onSubmitted: (value) => _searchController.submit(),
+                ),
+              ),
+              Obx(
+                () => _searchController.showUidBtn.value
+                    ? IconButton(
+                        tooltip: 'UID搜索用户',
+                        icon: const Icon(Icons.person_outline, size: 22),
+                        onPressed: () => Get.toNamed(
+                          '/member?mid=${_searchController.controller.text}',
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              IconButton(
+                tooltip: '清空',
+                icon: const Icon(Icons.clear, size: 22),
+                onPressed: _searchController.onClear,
+              ),
+              IconButton(
+                tooltip: '搜索',
+                onPressed: _searchController.submit,
+                icon: const Icon(Icons.search, size: 22),
+              ),
+              const SizedBox(width: 10),
+            ],
+          ),
+          25,
+        ),
       ),
-    ),
-    actions: [
-      Obx(
-        () => _searchController.showUidBtn.value
-            ? _dock()
-            : const SizedBox.shrink(),
-      ),
-      IconButton(
-        tooltip: '清空',
-        icon: const Icon(Icons.clear, size: 22),
-        onPressed: _searchController.onClear,
-      ),
-      IconButton(
-        tooltip: '搜索',
-        onPressed: _searchController.submit,
-        icon: const Icon(Icons.search, size: 22),
-      ),
-      const SizedBox(width: 10),
-    ],
-    title: TextField(
-      autofocus: true,
-      focusNode: _searchController.searchFocusNode,
-      controller: _searchController.controller,
-      textInputAction: TextInputAction.search,
-      onChanged: _searchController.onChange,
-      decoration: InputDecoration(
-        visualDensity: .standard,
-        hintText: _searchController.hintText ?? '搜索',
-        border: InputBorder.none,
-      ),
-      onSubmitted: (value) => _searchController.submit(),
     ),
   );
 
