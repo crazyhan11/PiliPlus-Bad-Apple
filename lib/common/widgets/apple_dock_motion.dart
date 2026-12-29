@@ -29,6 +29,7 @@ class AppleDockMotion extends StatefulWidget {
 class _AppleDockMotionState extends State<AppleDockMotion> {
   final _pointer = ValueNotifier<Offset?>(null);
   Offset? _downPosition;
+  bool _swipeHandled = false;
 
   void _setPointer(PointerEvent event) {
     _pointer.value = event.position;
@@ -36,7 +37,27 @@ class _AppleDockMotionState extends State<AppleDockMotion> {
 
   void _onPointerDown(PointerDownEvent event) {
     _downPosition = event.position;
+    _swipeHandled = false;
     _setPointer(event);
+  }
+
+  void _maybeSwipe(Offset position) {
+    if (_swipeHandled) return;
+    if (_downPosition case final down?) {
+      final dx = position.dx - down.dx;
+      final dy = position.dy - down.dy;
+      final primary = widget.axis == Axis.horizontal ? dx : dy;
+      final secondary = widget.axis == Axis.horizontal ? dy : dx;
+      if (primary.abs() >= 24 && primary.abs() > secondary.abs() * 1.2) {
+        _swipeHandled = true;
+        widget.onSwipe?.call(primary < 0 ? 1 : -1);
+      }
+    }
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    _setPointer(event);
+    _maybeSwipe(event.position);
   }
 
   void _onPointerUp(PointerEvent event) {
@@ -45,21 +66,15 @@ class _AppleDockMotionState extends State<AppleDockMotion> {
     } else {
       _pointer.value = event.position;
     }
-    if (_downPosition case final down?) {
-      final dx = event.position.dx - down.dx;
-      final dy = event.position.dy - down.dy;
-      final primary = widget.axis == Axis.horizontal ? dx : dy;
-      final secondary = widget.axis == Axis.horizontal ? dy : dx;
-      if (primary.abs() >= 30 && primary.abs() > secondary.abs() * 1.4) {
-        widget.onSwipe?.call(primary < 0 ? 1 : -1);
-      }
-    }
+    _maybeSwipe(event.position);
     _downPosition = null;
+    _swipeHandled = false;
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
     _pointer.value = null;
     _downPosition = null;
+    _swipeHandled = false;
   }
 
   @override
@@ -75,7 +90,7 @@ class _AppleDockMotionState extends State<AppleDockMotion> {
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: _onPointerDown,
-        onPointerMove: _setPointer,
+        onPointerMove: _onPointerMove,
         onPointerHover: _setPointer,
         onPointerUp: _onPointerUp,
         onPointerCancel: _onPointerCancel,
