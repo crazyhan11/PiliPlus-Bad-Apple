@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 /// Pointer-driven magnification for a row/rail of dock items.
@@ -122,6 +123,14 @@ class _AppleDockMotionScope extends InheritedWidget {
       pointer != oldWidget.pointer ||
       maxScale != oldWidget.maxScale ||
       radius != oldWidget.radius;
+}
+
+/// Lets a dock draw a pointer-following highlight/capsule using the same
+/// pointer position that drives [AppleDockMotionItem] magnification.
+ValueListenable<Offset?>? appleDockMotionPointerOf(BuildContext context) {
+  return context
+      .dependOnInheritedWidgetOfExactType<_AppleDockMotionScope>()
+      ?.pointer;
 }
 
 /// One piece of a pointer-driven dock.

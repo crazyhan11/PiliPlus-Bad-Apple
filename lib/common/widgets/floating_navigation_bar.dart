@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
+import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:flutter/material.dart';
 
@@ -65,6 +66,15 @@ class FloatingNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pointer = appleDockMotionPointerOf(context);
+    if (pointer == null) return _buildContent(context, null);
+    return ValueListenableBuilder<Offset?>(
+      valueListenable: pointer,
+      builder: (context, value, child) => _buildContent(context, value),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, Offset? pointer) {
     final defaults = _NavigationBarDefaultsM3(context);
 
     final navigationBarTheme = NavigationBarTheme.of(context);
@@ -83,6 +93,11 @@ class FloatingNavigationBar extends StatelessWidget {
         : (size.shortestSide / 390).clamp(0.92, 1.10).toDouble();
     final isDark = Theme.brightnessOf(context) == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
+    final effectiveIndicatorColor =
+        indicatorColor ??
+        (useSystemFrostedDock
+            ? colorScheme.secondaryContainer.withValues(alpha: 0.56)
+            : null);
     final borderSide = useSystemFrostedDock
         ? BorderSide(
             color: isDark ? const Color(0x48FFFFFF) : const Color(0xB8FFFFFF),
@@ -129,38 +144,45 @@ class FloatingNavigationBar extends StatelessWidget {
       ),
       child: Padding(
         padding: _kIndicatorPadding,
-        child: Row(
-          crossAxisAlignment: .stretch,
-          children: <Widget>[
-            for (int i = 0; i < destinations.length; i++)
-              Expanded(
-                child: _SelectableAnimatedBuilder(
-                  duration: animationDuration,
-                  isSelected: i == selectedIndex,
-                  builder: (context, animation) {
-                    return _NavigationDestinationInfo(
-                      index: i,
-                      selectedIndex: selectedIndex,
-                      totalNumberOfDestinations: destinations.length,
-                      selectedAnimation: animation,
-                      labelBehavior: effectiveLabelBehavior,
-                      indicatorColor:
-                          indicatorColor ??
-                          (useSystemFrostedDock
-                              ? colorScheme.secondaryContainer.withValues(
-                                  alpha: 0.56,
-                                )
-                              : null),
-                      indicatorShape: indicatorShape,
-                      overlayColor: overlayColor,
-                      onTap: _handleTap(i),
-                      labelTextStyle: labelTextStyle,
-                      labelPadding: labelPadding,
-                      child: destinations[i],
-                    );
-                  },
-                ),
-              ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _DockPointerCapsule(
+              pointer: pointer,
+              color:
+                  effectiveIndicatorColor ??
+                  colorScheme.secondaryContainer.withValues(alpha: 0.56),
+            ),
+            Row(
+              crossAxisAlignment: .stretch,
+              children: <Widget>[
+                for (int i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _SelectableAnimatedBuilder(
+                      duration: animationDuration,
+                      isSelected: i == selectedIndex,
+                      builder: (context, animation) {
+                        return _NavigationDestinationInfo(
+                          index: i,
+                          selectedIndex: selectedIndex,
+                          totalNumberOfDestinations: destinations.length,
+                          selectedAnimation: animation,
+                          labelBehavior: effectiveLabelBehavior,
+                          indicatorColor: pointer != null
+                              ? Colors.transparent
+                              : effectiveIndicatorColor,
+                          indicatorShape: indicatorShape,
+                          overlayColor: overlayColor,
+                          onTap: _handleTap(i),
+                          labelTextStyle: labelTextStyle,
+                          labelPadding: labelPadding,
+                          child: destinations[i],
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -213,6 +235,71 @@ class FloatingNavigationBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A selection-capsule-shaped highlight that tracks the finger/mouse across
+/// the FloatingNavigationBar instead of snapping to the selected slot.
+class _DockPointerCapsule extends StatefulWidget {
+  const _DockPointerCapsule({
+    this.pointer,
+    required this.color,
+  });
+
+  final Offset? pointer;
+  final Color color;
+
+  @override
+  State<_DockPointerCapsule> createState() => _DockPointerCapsuleState();
+}
+
+class _DockPointerCapsuleState extends State<_DockPointerCapsule> {
+  final _stackKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final children = <Widget>[];
+        if (widget.pointer case final pointer?) {
+          final renderObject = _stackKey.currentContext?.findRenderObject();
+          if (renderObject is RenderBox && renderObject.hasSize) {
+            final local = renderObject.globalToLocal(pointer);
+            if (local.dx >= 0 && local.dx <= renderObject.size.width) {
+              final maxLeft = (renderObject.size.width - _kIndicatorWidth)
+                  .clamp(0.0, double.infinity);
+              final left = (local.dx - _kIndicatorWidth / 2).clamp(
+                0.0,
+                maxLeft,
+              );
+              children.add(
+                Positioned(
+                  left: left,
+                  top: 0,
+                  bottom: 0,
+                  width: _kIndicatorWidth,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      key: const ValueKey('floating-dock-pointer-capsule'),
+                      decoration: ShapeDecoration(
+                        color: widget.color,
+                        shape: _kNavigationShape,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+          }
+        }
+        return Stack(
+          key: _stackKey,
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: children,
+        );
+      },
     );
   }
 }
