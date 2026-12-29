@@ -85,7 +85,6 @@ class _SearchPageState extends State<SearchPage> {
           ],
         ),
       ),
-      bottomNavigationBar: IOSGlassSurface.isSupported ? _dock() : null,
     );
     if (!IOSGlassSurface.isSupported) return content;
     final colorScheme = theme.colorScheme;
@@ -99,35 +98,16 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// The floating search action from the lost-source search page.
+  /// The glass-wrapped UID-search action from the lost-source AppBar.
   Widget _dock() {
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 12),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: Obx(() {
-          final uidMode = _searchController.showUidBtn.value;
-          return AppleGlassSurface(
-            borderRadius: 28,
-            child: IconButton(
-              tooltip: uidMode ? 'UID搜索用户' : '搜索',
-              icon: Icon(
-                uidMode ? Icons.person_outline : Icons.search,
-                size: 24,
-              ),
-              onPressed: () {
-                if (uidMode) {
-                  Get.toNamed(
-                    '/member?mid=${_searchController.controller.text}',
-                  );
-                } else {
-                  _searchController.submit();
-                }
-              },
-            ),
-          );
-        }),
+    return AppleGlassSurface(
+      borderRadius: 22,
+      child: IconButton(
+        tooltip: 'UID搜索用户',
+        icon: const Icon(Icons.person_outline, size: 22),
+        onPressed: () => Get.toNamed(
+          '/member?mid=${_searchController.controller.text}',
+        ),
       ),
     );
   }
@@ -142,13 +122,7 @@ class _SearchPageState extends State<SearchPage> {
     actions: [
       Obx(
         () => _searchController.showUidBtn.value
-            ? IconButton(
-                tooltip: 'UID搜索用户',
-                icon: const Icon(Icons.person_outline, size: 22),
-                onPressed: () => Get.toNamed(
-                  '/member?mid=${_searchController.controller.text}',
-                ),
-              )
+            ? _dock()
             : const SizedBox.shrink(),
       ),
       IconButton(

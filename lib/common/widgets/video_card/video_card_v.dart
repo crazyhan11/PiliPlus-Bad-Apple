@@ -93,7 +93,8 @@ class VideoCardV extends StatelessWidget {
       children: [
         AppleGlassSurface(
           borderRadius: 14,
-          child: Card(
+          child: Material(
+            type: MaterialType.transparency,
             clipBehavior: Clip.hardEdge,
             child: InkWell(
               onTap: onPushDetail,
