@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.example.piliplus;
+package tv.danmaku.bili;
 
 import android.app.PendingIntent;
 import android.content.ComponentName;

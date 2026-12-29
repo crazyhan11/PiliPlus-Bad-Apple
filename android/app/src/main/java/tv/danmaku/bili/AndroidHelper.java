@@ -1,4 +1,4 @@
-package com.example.piliplus;
+package tv.danmaku.bili;
 
 import android.app.Activity;
 import android.app.PendingIntent;
