@@ -292,19 +292,34 @@ class _MainAppState extends PopScopeState<MainApp>
     Widget? bottomNav;
     if (_mainController.navigationBars.length > 1) {
       if (IOSGlassSurface.isSupported || _mainController.floatingNavBar) {
-        bottomNav = Obx(
-          () => FloatingNavigationBar(
-            onDestinationSelected: _mainController.setIndex,
-            selectedIndex: _mainController.selectedIndex.value,
-            destinations: _mainController.navigationBars
-                .map(
-                  (e) => FloatingNavigationDestination(
-                    label: e.label,
-                    icon: _buildIcon(type: e),
-                    selectedIcon: _buildIcon(type: e, selected: true),
-                  ),
-                )
-                .toList(),
+        bottomNav = AppleDockMotion(
+          onSwipe: (direction) {
+            final count = _mainController.navigationBars.length;
+            final next = (_mainController.selectedIndex.value + direction)
+                .clamp(0, count - 1);
+            if (next != _mainController.selectedIndex.value) {
+              _mainController.setIndex(next);
+            }
+          },
+          child: Obx(
+            () => FloatingNavigationBar(
+              onDestinationSelected: _mainController.setIndex,
+              selectedIndex: _mainController.selectedIndex.value,
+              destinations: _mainController.navigationBars
+                  .map(
+                    (e) => FloatingNavigationDestination(
+                      label: e.label,
+                      icon: AppleDockMotionItem(
+                        child: _buildIcon(type: e),
+                      ),
+                      selectedIcon: AppleDockMotionItem(
+                        selected: true,
+                        child: _buildIcon(type: e, selected: true),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
           ),
         );
       } else if (_mainController.enableMYBar) {
