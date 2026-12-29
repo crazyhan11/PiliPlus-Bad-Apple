@@ -50,6 +50,11 @@ class LiveRoomController extends GetxController {
   LiveRoomController(this.heroTag);
   final String heroTag;
 
+  bool get _isStaleOwner {
+    final owner = PlPlayerController.playOwnerTag;
+    return isClosed || (owner != null && owner != heroTag);
+  }
+
   int roomId = Get.arguments;
   int? ruid;
   DanmakuController<DanmakuExtra>? danmakuController;
@@ -212,6 +217,7 @@ class LiveRoomController extends GetxController {
       qn: currentQn,
       onlyAudio: plPlayerController.onlyPlayAudio.value,
     );
+    if (_isStaleOwner) return;
     if (res case Success(:final response)) {
       if (response.liveStatus != 1) {
         _showDialog('当前直播间未开播');
@@ -237,6 +243,7 @@ class LiveRoomController extends GetxController {
         codecIndex: codecIndex,
         liveUrlIndex: liveUrlIndex,
       );
+      if (_isStaleOwner) return;
       isLoaded.value = true;
     } else {
       _showDialog(res.toString());
@@ -309,6 +316,7 @@ class LiveRoomController extends GetxController {
 
   Future<void> queryLiveInfoH5() async {
     final res = await LiveHttp.liveRoomInfoH5(roomId: roomId);
+    if (_isStaleOwner) return;
     if (res case Success(:final response)) {
       roomInfoH5.value = response;
       title.value = response.roomInfo?.title ?? '';

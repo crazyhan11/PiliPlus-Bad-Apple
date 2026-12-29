@@ -90,7 +90,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     );
     plPlayerController = _liveRoomController.plPlayerController
       ..addStatusLister(playerListener);
-    PlPlayerController.setPlayCallBack(plPlayerController.play);
+    PlPlayerController.setPlayCallBack(
+      plPlayerController.play,
+      ownerTag: heroTag,
+    );
     if (plPlayerController.removeSafeArea) {
       hideSystemBar();
     }
@@ -124,7 +127,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     }
     plPlayerController.danmakuController =
         _liveRoomController.danmakuController;
-    PlPlayerController.setPlayCallBack(plPlayerController.play);
+    PlPlayerController.setPlayCallBack(
+      plPlayerController.play,
+      ownerTag: heroTag,
+    );
     _liveRoomController.startLiveTimer();
     if (plPlayerController.playerStatus.isPlaying &&
         plPlayerController.cid == null) {
