@@ -130,6 +130,7 @@ class DynamicPanel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 5, 10, 5),
         child: AppleGlassSurface(
           borderRadius: 14,
+          enableBlur: false,
           child: child,
         ),
       );

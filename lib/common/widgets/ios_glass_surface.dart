@@ -140,6 +140,7 @@ class AppleGlassSurface extends StatelessWidget {
     this.tintColor = const Color(0x16000000),
     this.materialOpacity = 0.18,
     this.blurSigma,
+    this.enableBlur = true,
   });
 
   final Widget child;
@@ -148,6 +149,7 @@ class AppleGlassSurface extends StatelessWidget {
   final Color tintColor;
   final double materialOpacity;
   final double? blurSigma;
+  final bool enableBlur;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +189,7 @@ class AppleGlassSurface extends StatelessWidget {
     // TurnipMetal: the existing IOSGlassSurface deliberately avoids a live
     // BackdropFilter on macOS because it stutters the home UI and native
     // playback. Preserve that protection for the restored glass.
-    if (defaultTargetPlatform != TargetPlatform.macOS) {
+    if (enableBlur && defaultTargetPlatform != TargetPlatform.macOS) {
       surface = BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
         child: surface,

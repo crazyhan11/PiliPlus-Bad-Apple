@@ -101,11 +101,24 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
     );
   }
 
-  Widget _glassUpPanel(ThemeData theme, {required bool left}) {
+  Widget _glassUpPanel(
+    BuildContext context,
+    ThemeData theme, {
+    required bool left,
+  }) {
+    final shortestSide = MediaQuery.sizeOf(context).shortestSide;
+    final dockScale = shortestSide >= 600
+        ? (1.12 * shortestSide / 744).clamp(1.08, 1.24).toDouble()
+        : (shortestSide / 390).clamp(0.92, 1.10).toDouble();
+    // FloatingNavigationBar occupies 64*dockScale plus 8*dockScale bottom
+    // padding; extendBody=true lets the body run behind it. Reserve the same
+    // height (plus an 8px gap) so the glass side dock cannot overlap it.
+    final bottomClearance =
+        (64 + 8) * dockScale + MediaQuery.viewPaddingOf(context).bottom + 8;
     return Padding(
       padding: left
-          ? const EdgeInsets.fromLTRB(8, 8, 4, 8)
-          : const EdgeInsets.fromLTRB(4, 8, 8, 8),
+          ? EdgeInsets.fromLTRB(8, 8, 4, bottomClearance)
+          : EdgeInsets.fromLTRB(4, 8, 8, bottomClearance),
       child: AppleGlassSurface(
         borderRadius: 26,
         style: IOSGlassStyle.clear,
@@ -190,7 +203,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
         case UpPanelPosition.leftFixed:
           child = Row(
             children: [
-              _glassUpPanel(theme, left: true),
+              _glassUpPanel(context, theme, left: true),
               Expanded(child: child),
             ],
           );
@@ -199,7 +212,7 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
           child = Row(
             children: [
               Expanded(child: child),
-              _glassUpPanel(theme, left: false),
+              _glassUpPanel(context, theme, left: false),
             ],
           );
           actions = [_createDynamicBtn(theme)];

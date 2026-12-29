@@ -11,10 +11,10 @@ import 'package:flutter/rendering.dart'
         RenderBoxContainerDefaultsMixin,
         BoxHitTestResult;
 
-class SliverHotKeyword extends StatelessWidget {
+class HotKeyword extends StatelessWidget {
   final List<SearchTrendingItemModel> hotSearchList;
   final Function? onClick;
-  const SliverHotKeyword({
+  const HotKeyword({
     super.key,
     required this.hotSearchList,
     this.onClick,
@@ -30,67 +30,65 @@ class SliverHotKeyword extends StatelessWidget {
     late final cacheHeight = (MediaQuery.devicePixelRatioOf(context) * 15.0)
         .round();
 
-    return SliverToBoxAdapter(
-      child: _HotKeywordGrid(
-        mainAxisSpacing: 5,
-        crossAxisSpacing: 0.4,
-        crossAxisCount: 2,
-        children: hotSearchList
-            .map(
-              (i) => Material(
-                type: .transparency,
+    return _HotKeywordGrid(
+      mainAxisSpacing: 5,
+      crossAxisSpacing: 0.4,
+      crossAxisCount: 2,
+      children: hotSearchList
+          .map(
+            (i) => Material(
+              type: .transparency,
+              borderRadius: const .all(.circular(3)),
+              child: InkWell(
                 borderRadius: const .all(.circular(3)),
-                child: InkWell(
-                  borderRadius: const .all(.circular(3)),
-                  onTap: () => onClick?.call(i.keyword),
-                  child: Padding(
-                    padding: const .only(left: 2, right: 10),
-                    child: Tooltip(
-                      message: i.keyword,
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Padding(
-                              padding: const .fromLTRB(6, 5, 0, 5),
-                              child: Text(
-                                i.keyword!,
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 1,
-                                style: const TextStyle(fontSize: 14),
-                              ),
+                onTap: () => onClick?.call(i.keyword),
+                child: Padding(
+                  padding: const .only(left: 2, right: 10),
+                  child: Tooltip(
+                    message: i.keyword,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Padding(
+                            padding: const .fromLTRB(6, 5, 0, 5),
+                            child: Text(
+                              i.keyword!,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 14),
                             ),
                           ),
-                          if (!i.icon.isNullOrEmpty)
-                            Padding(
-                              padding: const .only(left: 4),
-                              child: CachedNetworkImage(
-                                height: 15,
-                                memCacheHeight: cacheHeight,
-                                imageUrl: ImageUtils.thumbnailUrl(i.icon!),
-                                placeholder: (_, _) => const SizedBox.shrink(),
-                              ),
-                            )
-                          else if (i.showLiveIcon == true)
-                            Padding(
-                              padding: const .only(left: 4),
-                              child: Image.asset(
-                                Assets.livingRect,
-                                width: 48,
-                                height: 15,
-                                cacheHeight: cacheHeight,
-                              ),
-                            )
-                          else if (i.recommendReason?.isNotEmpty == true)
-                            Text(i.recommendReason!, style: style),
-                        ],
-                      ),
+                        ),
+                        if (!i.icon.isNullOrEmpty)
+                          Padding(
+                            padding: const .only(left: 4),
+                            child: CachedNetworkImage(
+                              height: 15,
+                              memCacheHeight: cacheHeight,
+                              imageUrl: ImageUtils.thumbnailUrl(i.icon!),
+                              placeholder: (_, _) => const SizedBox.shrink(),
+                            ),
+                          )
+                        else if (i.showLiveIcon == true)
+                          Padding(
+                            padding: const .only(left: 4),
+                            child: Image.asset(
+                              Assets.livingRect,
+                              width: 48,
+                              height: 15,
+                              cacheHeight: cacheHeight,
+                            ),
+                          )
+                        else if (i.recommendReason?.isNotEmpty == true)
+                          Text(i.recommendReason!, style: style),
+                      ],
                     ),
                   ),
                 ),
               ),
-            )
-            .toList(),
-      ),
+            ),
+          )
+          .toList(),
     );
   }
 }

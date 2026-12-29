@@ -74,10 +74,7 @@ class _SearchPageState extends State<SearchPage> {
             ] else if (_searchController.enableTrending ||
                 _searchController.enableSearchRcmd)
               SliverCrossAxisGroup(
-                slivers: [
-                  SliverMainAxisGroup(slivers: [?trending, ?rcmd]),
-                  _buildHistory,
-                ],
+                slivers: [?trending, ?rcmd, _buildHistory],
               )
             else
               _buildHistory,
@@ -235,60 +232,16 @@ class _SearchPageState extends State<SearchPage> {
       fontSize: 13,
       color: outline,
     );
-    return SliverPadding(
-      padding: .fromLTRB(
-        10,
-        !isTrending && (isPortrait || _searchController.enableTrending)
-            ? 4
-            : 25,
-        4,
-        25,
-      ),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SliverPadding(
-            padding: const .fromLTRB(6, 0, 6, 6),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                mainAxisAlignment: .spaceBetween,
+    final header = Row(
+      mainAxisAlignment: .spaceBetween,
+      children: [
+        isTrending
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  isTrending
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            text,
-                            const SizedBox(width: 14),
-                            TextButton(
-                              style: const ButtonStyle(
-                                visualDensity: .compact,
-                                tapTargetSize: .shrinkWrap,
-                                padding: WidgetStatePropertyAll(
-                                  .symmetric(horizontal: 10),
-                                ),
-                              ),
-                              onPressed: () => Get.toNamed('/searchTrending'),
-                              child: Row(
-                                children: [
-                                  Text(
-                                    '完整榜单',
-                                    strutStyle: const StrutStyle(
-                                      leading: 0,
-                                      height: 1,
-                                    ),
-                                    style: style,
-                                  ),
-                                  Icon(
-                                    size: 18,
-                                    Icons.keyboard_arrow_right,
-                                    color: outline,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        )
-                      : text,
-                  TextButton.icon(
+                  text,
+                  const SizedBox(width: 14),
+                  TextButton(
                     style: const ButtonStyle(
                       visualDensity: .compact,
                       tapTargetSize: .shrinkWrap,
@@ -296,33 +249,84 @@ class _SearchPageState extends State<SearchPage> {
                         .symmetric(horizontal: 10),
                       ),
                     ),
-                    onPressed: isTrending
-                        ? _searchController.queryTrendingList
-                        : _searchController.queryRecommendList,
-                    icon: Icon(
-                      Icons.refresh_outlined,
-                      size: 18,
-                      color: secondary,
-                    ),
-                    label: Text(
-                      '刷新',
-                      strutStyle: const StrutStyle(leading: 0, height: 1),
-                      style: TextStyle(height: 1, color: secondary),
+                    onPressed: () => Get.toNamed('/searchTrending'),
+                    child: Row(
+                      children: [
+                        Text(
+                          '完整榜单',
+                          strutStyle: const StrutStyle(
+                            leading: 0,
+                            height: 1,
+                          ),
+                          style: style,
+                        ),
+                        Icon(
+                          size: 18,
+                          Icons.keyboard_arrow_right,
+                          color: outline,
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
+              )
+            : text,
+        TextButton.icon(
+          style: const ButtonStyle(
+            visualDensity: .compact,
+            tapTargetSize: .shrinkWrap,
+            padding: WidgetStatePropertyAll(
+              .symmetric(horizontal: 10),
             ),
           ),
-          Obx(
-            () => _buildHotKey(
-              isTrending
-                  ? _searchController.trendingState.value
-                  : _searchController.recommendData.value,
-              isTrending,
+          onPressed: isTrending
+              ? _searchController.queryTrendingList
+              : _searchController.queryRecommendList,
+          icon: Icon(
+            Icons.refresh_outlined,
+            size: 18,
+            color: secondary,
+          ),
+          label: Text(
+            '刷新',
+            strutStyle: const StrutStyle(leading: 0, height: 1),
+            style: TextStyle(height: 1, color: secondary),
+          ),
+        ),
+      ],
+    );
+    return SliverPadding(
+      padding: .fromLTRB(
+        10,
+        !isTrending && (isPortrait || _searchController.enableTrending)
+            ? 4
+            : 16,
+        10,
+        12,
+      ),
+      sliver: SliverToBoxAdapter(
+        child: _dock(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            child: Column(
+              children: [
+                header,
+                Obx(
+                  () => _buildHotKey(
+                    isTrending
+                        ? _searchController.trendingState.value
+                        : _searchController.recommendData.value,
+                    isTrending,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+          24,
+          materialOpacity: .64,
+          style: IOSGlassStyle.regular,
+          tintColor: const Color(0x12000000),
+        ),
       ),
     );
   }
@@ -475,18 +479,19 @@ class _SearchPageState extends State<SearchPage> {
   ) {
     return switch (loadingState) {
       Success(:final response) when (response.list?.isNotEmpty ?? false) =>
-        SliverHotKeyword(
+        HotKeyword(
           hotSearchList: response.list!,
           onClick: _searchController.onClickKeyword,
         ),
       Error(:final errMsg) => HttpError(
+        isSliver: false,
         safeArea: false,
         errMsg: errMsg,
         onReload: isTrending
             ? _searchController.queryTrendingList
             : _searchController.queryRecommendList,
       ),
-      _ => const SliverToBoxAdapter(),
+      _ => const SizedBox.shrink(),
     };
   }
 }
