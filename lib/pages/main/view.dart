@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/common/widgets/app_page_background.dart';
 import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
@@ -374,30 +373,6 @@ class _MainAppState extends PopScopeState<MainApp>
           ),
         );
         bottomNav = Theme(data: glassTheme, child: bottomNav);
-      }
-
-      if (_mainController.hideBottomBar) {
-        if (_mainController.barOffset case final barOffset?) {
-          return Obx(
-            () => FractionalTranslation(
-              translation: Offset(
-                0.0,
-                barOffset.value / Style.topBarHeight,
-              ),
-              child: bottomNav,
-            ),
-          );
-        }
-        if (_mainController.showBottomBar case final showBottomBar?) {
-          return Obx(
-            () => AnimatedSlide(
-              curve: Curves.easeInOutCubicEmphasized,
-              duration: const Duration(milliseconds: 500),
-              offset: Offset(0, showBottomBar.value ? 0 : 1),
-              child: bottomNav,
-            ),
-          );
-        }
       }
     }
 

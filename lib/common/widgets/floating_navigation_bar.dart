@@ -2,9 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:ui' as ui;
+
 import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
 import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 const double _kMaxLabelTextScaleFactor = 1.3;
@@ -191,9 +194,14 @@ class FloatingNavigationBar extends StatelessWidget {
     if (useSystemFrostedDock) {
       navigationSurface = ClipPath(
         clipper: const ShapeBorderClipper(shape: _kNavigationShape),
-        // Keep the translucent gradient, highlights and outline, but avoid a
-        // live backdrop blur pass on the TurnipMetal macOS port.
-        child: navigationSurface,
+        child: defaultTargetPlatform == TargetPlatform.macOS
+            ? navigationSurface
+            // Keep the macOS TurnipMetal guard above; phones get the live
+            // backdrop blur the global bottom Dock is supposed to have.
+            : BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: navigationSurface,
+              ),
       );
       navigationSurface = DecoratedBox(
         decoration: ShapeDecoration(

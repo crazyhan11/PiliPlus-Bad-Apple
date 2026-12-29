@@ -109,6 +109,7 @@ class _SearchPageState extends State<SearchPage> {
       style: style,
       tintColor: tintColor,
       materialOpacity: materialOpacity,
+      enableBlur: false,
       child: child,
     );
   }
