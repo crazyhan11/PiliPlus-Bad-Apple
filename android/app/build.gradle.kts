@@ -31,7 +31,9 @@ android {
         applicationId = "tv.danmaku.bili"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
+        // Sideloading under the official Bilibili package name must not be
+        // treated as a downgrade of an installed official Bilibili build.
+        versionCode = 2000000000
         versionName = flutter.versionName
     }
 
@@ -86,7 +88,7 @@ android {
     applicationVariants.all {
         val variant = this
         variant.outputs.forEach { output ->
-            (output as ApkVariantOutputImpl).versionCodeOverride = flutter.versionCode
+            (output as ApkVariantOutputImpl).versionCodeOverride = 2000000000
         }
     }
 }
