@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/style.dart';
+import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/common/widgets/custom_height_widget.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
@@ -26,12 +27,33 @@ class _HomePageState extends CommonPageState<HomePage>
     with AutomaticKeepAliveClientMixin {
   final _homeController = Get.putOrFind(HomeController.new);
   final _mainController = Get.find<MainController>();
+  bool _dockVisible = true;
 
   @override
   bool get needsCorrection => _homeController.hideTopBar;
 
   @override
   bool get wantKeepAlive => true;
+
+  bool _onHomeScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    var visible = _dockVisible;
+    if (notification.metrics.pixels <=
+        notification.metrics.minScrollExtent + 20) {
+      visible = true;
+    } else if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0;
+      if (delta > 0) {
+        visible = false;
+      } else if (delta < 0) {
+        visible = true;
+      }
+    }
+    if (visible != _dockVisible) {
+      setState(() => _dockVisible = visible);
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +76,13 @@ class _HomePageState extends CommonPageState<HomePage>
         width: useGlassDock ? null : double.infinity,
         child: TabBar(
           controller: _homeController.tabController,
-          tabs: _homeController.tabs.map((e) => Tab(text: e.label)).toList(),
+          tabs: _homeController.tabs
+              .map(
+                (e) => Tab(
+                  child: AppleDockMotionItem(child: Text(e.label)),
+                ),
+              )
+              .toList(),
           isScrollable: true,
           dividerColor: Colors.transparent,
           dividerHeight: 0,
@@ -72,6 +100,19 @@ class _HomePageState extends CommonPageState<HomePage>
         ),
       );
       if (useGlassDock) {
+        tabs = AppleDockMotion(
+          onSwipe: (direction) {
+            final tabController = _homeController.tabController;
+            final next = (tabController.index + direction).clamp(
+              0,
+              _homeController.tabs.length - 1,
+            );
+            if (next != tabController.index) {
+              tabController.animateTo(next);
+            }
+          },
+          child: tabs,
+        );
         tabs = Align(
           alignment: Alignment.center,
           child: ConstrainedBox(
@@ -89,6 +130,18 @@ class _HomePageState extends CommonPageState<HomePage>
         padding: const EdgeInsets.only(top: 4),
         child: tabs,
       );
+      if (useGlassDock) {
+        tabBar = AnimatedSlide(
+          offset: _dockVisible ? Offset.zero : const Offset(0, -0.25),
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: _dockVisible ? 1 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: IgnorePointer(ignoring: !_dockVisible, child: tabBar),
+          ),
+        );
+      }
       if (_homeController.hideTopBar &&
           _mainController.barHideType == .instant) {
         tabBar = Material(
@@ -108,10 +161,13 @@ class _HomePageState extends CommonPageState<HomePage>
           customAppBar(theme),
         tabBar,
         Expanded(
-          child: onBuild(
-            tabBarView(
-              controller: _homeController.tabController,
-              children: _homeController.tabs.map((e) => e.page).toList(),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onHomeScroll,
+            child: onBuild(
+              tabBarView(
+                controller: _homeController.tabController,
+                children: _homeController.tabs.map((e) => e.page).toList(),
+              ),
             ),
           ),
         ),

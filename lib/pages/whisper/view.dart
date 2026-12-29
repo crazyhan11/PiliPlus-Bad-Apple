@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/skeleton/whisper_item.dart';
 import 'package:PiliPlus/common/widgets/app_page_background.dart';
+import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
 import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
@@ -176,59 +177,63 @@ class _WhisperPageState extends State<WhisperPage> {
             borderRadius: 24,
             tintColor: const Color(0x16000000),
             style: IOSGlassStyle.regular,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: List.generate(_controller.msgFeedTopItems.length, (
-                index,
-              ) {
-                final item = _controller.msgFeedTopItems[index];
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Obx(
-                          () {
-                            final count = _controller.unreadCounts[index];
-                            return Badge(
-                              isLabelVisible: count > 0,
-                              label: Text(" $count "),
-                              alignment: Alignment.topRight,
-                              child: CircleAvatar(
-                                radius: 22,
-                                backgroundColor:
-                                    theme.colorScheme.onInverseSurface,
-                                child: Icon(
-                                  item.icon,
-                                  size: 20,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            );
-                          },
+            child: AppleDockMotion(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(_controller.msgFeedTopItems.length, (
+                  index,
+                ) {
+                  final item = _controller.msgFeedTopItems[index];
+                  return AppleDockMotionItem(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Obx(
+                              () {
+                                final count = _controller.unreadCounts[index];
+                                return Badge(
+                                  isLabelVisible: count > 0,
+                                  label: Text(" $count "),
+                                  alignment: Alignment.topRight,
+                                  child: CircleAvatar(
+                                    radius: 22,
+                                    backgroundColor:
+                                        theme.colorScheme.onInverseSurface,
+                                    child: Icon(
+                                      item.icon,
+                                      size: 20,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              item.name,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.name,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ],
+                      ),
+                      onTap: () {
+                        if (!item.enabled) {
+                          SmartDialog.showToast('已禁用');
+                          return;
+                        }
+                        _controller.unreadCounts[index] = 0;
+                        Get.toNamed(item.route);
+                      },
                     ),
-                  ),
-                  onTap: () {
-                    if (!item.enabled) {
-                      SmartDialog.showToast('已禁用');
-                      return;
-                    }
-                    _controller.unreadCounts[index] = 0;
-                    Get.toNamed(item.route);
-                  },
-                );
-              }),
+                  );
+                }),
+              ),
             ),
           ),
         ),

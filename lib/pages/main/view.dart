@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
+import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/common/widgets/app_page_background.dart';
 import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
@@ -504,26 +505,43 @@ class _MainAppState extends PopScopeState<MainApp>
                     ),
                     SizedBox(
                       height: navigationHeight,
-                      child: Obx(
-                        () => NavigationRail(
-                          backgroundColor: Colors.transparent,
-                          groupAlignment: 0,
-                          minWidth: 68,
-                          labelType: NavigationRailLabelType.none,
-                          selectedIndex: _mainController.selectedIndex.value,
-                          onDestinationSelected: _mainController.setIndex,
-                          destinations: _mainController.navigationBars
-                              .map(
-                                (e) => NavigationRailDestination(
-                                  label: Text(e.label),
-                                  icon: _buildIcon(type: e),
-                                  selectedIcon: _buildIcon(
-                                    type: e,
-                                    selected: true,
+                      child: AppleDockMotion(
+                        axis: Axis.vertical,
+                        onSwipe: (direction) {
+                          final count = _mainController.navigationBars.length;
+                          final next =
+                              (_mainController.selectedIndex.value + direction)
+                                  .clamp(0, count - 1);
+                          if (next != _mainController.selectedIndex.value) {
+                            _mainController.setIndex(next);
+                          }
+                        },
+                        child: Obx(
+                          () => NavigationRail(
+                            backgroundColor: Colors.transparent,
+                            groupAlignment: 0,
+                            minWidth: 68,
+                            labelType: NavigationRailLabelType.none,
+                            selectedIndex: _mainController.selectedIndex.value,
+                            onDestinationSelected: _mainController.setIndex,
+                            destinations: _mainController.navigationBars
+                                .map(
+                                  (e) => NavigationRailDestination(
+                                    label: Text(e.label),
+                                    icon: AppleDockMotionItem(
+                                      child: _buildIcon(type: e),
+                                    ),
+                                    selectedIcon: AppleDockMotionItem(
+                                      selected: true,
+                                      child: _buildIcon(
+                                        type: e,
+                                        selected: true,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              )
-                              .toList(),
+                                )
+                                .toList(),
+                          ),
                         ),
                       ),
                     ),

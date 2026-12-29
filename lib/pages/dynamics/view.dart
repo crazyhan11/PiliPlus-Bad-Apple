@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/scroll_physics.dart';
+import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
 import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
@@ -27,6 +28,27 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
   final _dynamicsController = Get.putOrFind(DynamicsController.new);
   UpPanelPosition get upPanelPosition => _dynamicsController.upPanelPosition;
   late final MainController _mainController = Get.find<MainController>();
+  bool _dockVisible = true;
+
+  bool _onDockScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    var visible = _dockVisible;
+    if (notification.metrics.pixels <=
+        notification.metrics.minScrollExtent + 20) {
+      visible = true;
+    } else if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0;
+      if (delta > 0) {
+        visible = false;
+      } else if (delta < 0) {
+        visible = true;
+      }
+    }
+    if (visible != _dockVisible) {
+      setState(() => _dockVisible = visible);
+    }
+    return false;
+  }
 
   @override
   bool get wantKeepAlive => true;
@@ -181,28 +203,44 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
       leadingWidth: 50,
       toolbarHeight: 50,
       backgroundColor: Colors.transparent,
-      title: SizedBox(
-        height: 50,
-        child: TabBar(
-          dividerHeight: 0,
-          isScrollable: true,
-          tabAlignment: IOSGlassSurface.isSupported
-              ? TabAlignment.start
-              : TabAlignment.center,
-          dividerColor: Colors.transparent,
-          labelColor: theme.colorScheme.primary,
-          indicatorColor: theme.colorScheme.primary,
-          controller: _dynamicsController.tabController,
-          unselectedLabelColor: theme.colorScheme.onSurface,
-          labelStyle:
-              TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
-              const TextStyle(fontSize: 13),
-          tabs: DynamicsTabType.values.map((e) => Tab(text: e.label)).toList(),
-          onTap: (index) {
-            if (!_dynamicsController.tabController.indexIsChanging) {
-              _dynamicsController.animateToTop();
-            }
-          },
+      title: AppleDockMotion(
+        onSwipe: (direction) {
+          final controller = _dynamicsController.tabController;
+          final next = (controller.index + direction).clamp(
+            0,
+            DynamicsTabType.values.length - 1,
+          );
+          if (next != controller.index) controller.animateTo(next);
+        },
+        child: SizedBox(
+          height: 50,
+          child: TabBar(
+            dividerHeight: 0,
+            isScrollable: true,
+            tabAlignment: IOSGlassSurface.isSupported
+                ? TabAlignment.start
+                : TabAlignment.center,
+            dividerColor: Colors.transparent,
+            labelColor: theme.colorScheme.primary,
+            indicatorColor: theme.colorScheme.primary,
+            controller: _dynamicsController.tabController,
+            unselectedLabelColor: theme.colorScheme.onSurface,
+            labelStyle:
+                TabBarTheme.of(context).labelStyle?.copyWith(fontSize: 13) ??
+                const TextStyle(fontSize: 13),
+            tabs: DynamicsTabType.values
+                .map(
+                  (e) => Tab(
+                    child: AppleDockMotionItem(child: Text(e.label)),
+                  ),
+                )
+                .toList(),
+            onTap: (index) {
+              if (!_dynamicsController.tabController.indexIsChanging) {
+                _dynamicsController.animateToTop();
+              }
+            },
+          ),
         ),
       ),
       actions: actions,
@@ -227,14 +265,35 @@ class _DynamicsPageState extends CommonPageState<DynamicsPage>
             ),
           )
         : appBar;
+    final PreferredSizeWidget topBar = IOSGlassSurface.isSupported
+        ? PreferredSize(
+            preferredSize: effectiveAppBar.preferredSize,
+            child: AnimatedSlide(
+              offset: _dockVisible ? Offset.zero : const Offset(0, -0.25),
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              child: AnimatedOpacity(
+                opacity: _dockVisible ? 1 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: IgnorePointer(
+                  ignoring: !_dockVisible,
+                  child: effectiveAppBar,
+                ),
+              ),
+            ),
+          )
+        : effectiveAppBar;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.transparent,
-      appBar: effectiveAppBar,
+      appBar: topBar,
       drawer: drawer,
       endDrawer: endDrawer,
-      body: onBuild(child),
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onDockScroll,
+        child: onBuild(child),
+      ),
     );
   }
 }
