@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-/// Hosts the native Apple glass material behind Flutter content.
+/// Hosts the glass material behind Flutter content.
 ///
-/// The platform view is display-only so gestures continue to be handled by
-/// the Flutter controls above it.
+/// iOS uses the native Apple glass view. macOS and Android use the same
+/// Flutter-drawn frosted surface, since the Android build has no UIKit view.
 class IOSGlassSurface extends StatelessWidget {
   const IOSGlassSurface({
     super.key,
@@ -26,15 +26,16 @@ class IOSGlassSurface extends StatelessWidget {
   static bool get isSupported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
+          defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.android);
 
   @override
   Widget build(BuildContext context) {
     if (!isSupported) {
       return child;
     }
-    if (defaultTargetPlatform == TargetPlatform.macOS) {
-      return _macOSGlassSurface();
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return _flutterGlassSurface();
     }
 
     return Stack(
@@ -50,7 +51,7 @@ class IOSGlassSurface extends StatelessWidget {
     );
   }
 
-  Widget _macOSGlassSurface() {
+  Widget _flutterGlassSurface() {
     final radius = BorderRadius.circular(borderRadius);
     final frosted = style == IOSGlassStyle.regular;
     final surface = ClipRRect(
@@ -74,9 +75,7 @@ class IOSGlassSurface extends StatelessWidget {
               : null,
           borderRadius: radius,
           border: Border.all(
-            color: frosted
-                ? const Color(0x6BFFFFFF)
-                : const Color(0x38FFFFFF),
+            color: frosted ? const Color(0x6BFFFFFF) : const Color(0x38FFFFFF),
             width: frosted ? 1.0 : 0.75,
           ),
         ),
