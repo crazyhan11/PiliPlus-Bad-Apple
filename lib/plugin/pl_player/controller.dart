@@ -128,6 +128,8 @@ class PlPlayerController with BlockConfigMixin {
   final RxBool isFullScreen = false.obs;
   bool isLive = false;
 
+  Timer? _liveBufferingRecoveryTimer;
+
   bool _isVertical = false;
 
   final Rx<VideoFitType> videoFit = Rx(.contain);
@@ -1060,6 +1062,21 @@ class PlPlayerController with BlockConfigMixin {
           buffering,
           isLive,
         );
+        if (isLive) {
+          _liveBufferingRecoveryTimer?.cancel();
+          _liveBufferingRecoveryTimer = null;
+          if (buffering) {
+            _liveBufferingRecoveryTimer = Timer(
+              const Duration(seconds: 8),
+              () {
+                _liveBufferingRecoveryTimer = null;
+                if (isBuffering.value) {
+                  refreshPlayer();
+                }
+              },
+            );
+          }
+        }
       }),
       if (kDebugMode)
         stream.log.listen(((PlayerLog log) {
@@ -1264,6 +1281,8 @@ class PlPlayerController with BlockConfigMixin {
   /// 隐藏控制条
   void hideTaskControls() {
     _timer?.cancel();
+    _liveBufferingRecoveryTimer?.cancel();
+    _liveBufferingRecoveryTimer = null;
     _timer = Timer(showControlDuration, () {
       if (!isSeeking.value && !tripling) {
         controls = false;

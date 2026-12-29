@@ -611,6 +611,10 @@ class _MainAppState extends PopScopeState<MainApp>
       );
     }
 
+    if (MediaQuery.orientationOf(context) == Orientation.landscape) {
+      bottomNav = null;
+    }
+
     child = Scaffold(
       extendBody: true,
       resizeToAvoidBottomInset: false,
