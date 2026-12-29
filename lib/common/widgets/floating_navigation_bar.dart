@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 
 import 'package:PiliPlus/common/widgets/ios_glass_surface.dart';
 import 'package:PiliPlus/common/widgets/apple_dock_motion.dart';
+import 'package:PiliPlus/utils/feed_back.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -152,6 +154,7 @@ class FloatingNavigationBar extends StatelessWidget {
           children: [
             _DockPointerCapsule(
               pointer: pointer,
+              itemCount: destinations.length,
               color:
                   effectiveIndicatorColor ??
                   colorScheme.secondaryContainer.withValues(alpha: 0.56),
@@ -252,10 +255,12 @@ class FloatingNavigationBar extends StatelessWidget {
 class _DockPointerCapsule extends StatefulWidget {
   const _DockPointerCapsule({
     this.pointer,
+    required this.itemCount,
     required this.color,
   });
 
   final Offset? pointer;
+  final int itemCount;
   final Color color;
 
   @override
@@ -264,9 +269,11 @@ class _DockPointerCapsule extends StatefulWidget {
 
 class _DockPointerCapsuleState extends State<_DockPointerCapsule> {
   final _stackKey = GlobalKey();
+  int? _lastIndex;
 
   @override
   Widget build(BuildContext context) {
+    if (widget.pointer == null) _lastIndex = null;
     return LayoutBuilder(
       builder: (context, constraints) {
         final children = <Widget>[];
@@ -275,6 +282,14 @@ class _DockPointerCapsuleState extends State<_DockPointerCapsule> {
           if (renderObject is RenderBox && renderObject.hasSize) {
             final local = renderObject.globalToLocal(pointer);
             if (local.dx >= 0 && local.dx <= renderObject.size.width) {
+              final index =
+                  (local.dx / (renderObject.size.width / widget.itemCount))
+                      .floor()
+                      .clamp(0, widget.itemCount - 1);
+              if (_lastIndex != index) {
+                _lastIndex = index;
+                hapticByStrength(Pref.feedBackStrength);
+              }
               final maxLeft = (renderObject.size.width - _kIndicatorWidth)
                   .clamp(0.0, double.infinity);
               final left = (local.dx - _kIndicatorWidth / 2).clamp(
@@ -298,6 +313,8 @@ class _DockPointerCapsuleState extends State<_DockPointerCapsule> {
                   ),
                 ),
               );
+            } else {
+              _lastIndex = null;
             }
           }
         }

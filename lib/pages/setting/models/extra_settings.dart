@@ -14,6 +14,7 @@ import 'package:PiliPlus/http/fav.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/audio_normalization.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
+import 'package:PiliPlus/models/common/haptic_strength.dart';
 import 'package:PiliPlus/models/common/member/tab_type.dart';
 import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
 import 'package:PiliPlus/models/common/sponsor_block/skip_type.dart';
@@ -463,6 +464,18 @@ List<SettingsModel> get extraSettings => [
     leading: const Icon(Icons.vibration_outlined),
     title: '震动反馈',
     subtitle: '请确定手机设置中已开启震动反馈',
+  ),
+  PopupModel<HapticStrength>(
+    title: '震动强弱',
+    leading: const Icon(Icons.vibration),
+    value: () => Pref.feedBackStrength,
+    items: HapticStrength.values,
+    onSelected: (value, setState) {
+      GStorage.setting
+          .put(SettingBoxKey.feedBackStrength, value.index)
+          .whenComplete(setState);
+      hapticByStrength(value);
+    },
   ),
   const SwitchModel(
     title: '大家都在搜',
