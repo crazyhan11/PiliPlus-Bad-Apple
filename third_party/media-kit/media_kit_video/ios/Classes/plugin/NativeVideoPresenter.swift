@@ -245,10 +245,25 @@ final class NativeVideoPresenter {
     }
 
     let renderer = displayLayer.sampleBufferRenderer
-    if renderer.status == .failed {
+    let needsRendererRecovery =
+      renderer.status == .failed ||
+      renderer.requiresFlushToResumeDecoding ||
+      !renderer.isReadyForMoreMediaData
+    if renderer.status == .failed || renderer.requiresFlushToResumeDecoding {
       renderer.flush(removingDisplayedImage: true, completionHandler: nil)
     }
-    guard renderer.isReadyForMoreMediaData else { return true }
+    if needsRendererRecovery {
+      // isReadyForMoreMediaData can remain false after the app is hidden or a
+      // window is switched away. Drop the stale pipeline and anchors so the
+      // normal shouldReanchor path flushes, enqueues this frame and restores
+      // the video synchronizer rate. Keep paused timelines paused (rate 0).
+      renderer.flush(removingDisplayedImage: false, completionHandler: nil)
+      videoStateLock.lock()
+      videoAnchorPTS = nil
+      videoAnchorHostTime = nil
+      lastEnqueuedPTS = nil
+      videoStateLock.unlock()
+    }
 
     guard presentationTime.isFinite, presentationTime >= 0 else {
       if let attachments = CMSampleBufferGetSampleAttachmentsArray(
