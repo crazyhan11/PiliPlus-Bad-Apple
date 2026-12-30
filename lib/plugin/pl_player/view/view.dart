@@ -1246,6 +1246,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       }
     } else if (controlsUnlock) {
       if (plPlayerController.isLive) {
+        if (event.kind == ui.PointerDeviceKind.touch) {
+          // Direct-touch Macs do not get MouseRegion hover events, so the
+          // single-tap recognizer must be registered in live mode too.
+          _tapGestureRecognizer.addPointer(event);
+        }
         _doubleTapGestureRecognizer.addPointer(event);
       } else {
         _tapGestureRecognizer.addPointer(event);
